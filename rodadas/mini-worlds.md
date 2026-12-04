@@ -17,3 +17,9 @@ Log append-only das rodadas da skill `refinar-video-procedural`. A próxima roda
 **Pontos fortes a preservar:** laço, leitura noturna da caverna, ponteado, farol, transição caverna→vulcão, nuvens separadas, cristais inteiros.
 **Conferido pelo gestor nas imagens:** laço fecha; ponteado visível em 540x960; barra do facho; sol em fade curto no início.
 **Pendente:** não avaliado: fluidez real, artefatos de movimento do H.264, escala no celular.
+
+## Rodada 2 — 2026-12-04 — v2 → v3 (última rodada do estilo; o usuário pediu para trocar de estilo)
+**Entregue (builder Opus):** ilhas de fundo recuadas (anel menor, laterais livres); lava saturada (cor sem passar pela névoa); facho do farol em leque; mp4 de 14,5 MB → 12,9 MB (28,0 s, 1080x1920, 30 fps, crf 32 `-tune grain`, ponteado 0,6).
+**Conferido pelo gestor nas imagens:** laço fecha com o mesmo céu e sem astro; facho é leque; ponteado visível; silhuetas de gaivota escuras e legíveis; rochas flutuantes no rodapé; caverna noturna legível.
+**Pontos fracos remanescentes (não tratados):** borda do vulcão aparece ~0,4 s antes da travessia; caverna de fundo proeminente atrás do deserto; gaivotas ainda blocos simples; fumaça do vulcão ainda em caixas; fluidez real e escala no celular não verificadas; v3 sem passada do crítico Opus.
+**Decisão:** estilo encerrado em v3; novas rodadas só se o usuário pedir.
