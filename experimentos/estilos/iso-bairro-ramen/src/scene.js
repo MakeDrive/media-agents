@@ -12,7 +12,7 @@
  */
 
 import * as THREE from 'three';
-import { RENDER_H, RENDER_W, VIEW_TARGET_Y, VIEW_WIDTH, cycles } from './config.js';
+import { RENDER_H, RENDER_W, VIEW_HEIGHT, VIEW_TARGET_Y, VIEW_WIDTH, cycles } from './config.js';
 import { createBase } from './base.js';
 import { createBuildings } from './buildings.js';
 import { createNature } from './nature.js';
@@ -25,12 +25,18 @@ import { createPost } from './post.js';
 const FLOAT_AMP = 0.12;
 const CAMERA_DISTANCE = 60;
 
+/**
+ * Luz de estudio: hemisferica (preenchimento) mais fraca e luz-chave direcional
+ * mais forte que na versao anterior (1.55/2.1 deixavam a cena chapada, sem
+ * diferenca entre as faces das casas); a sombra macia da chave e os decalques
+ * de oclusao (kit.groundDecal) dao o volume.
+ */
 function addLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xeaf2ff, 0xf3d9c4, 1.55));
-  const key = new THREE.DirectionalLight(0xfff1e0, 2.1);
+  scene.add(new THREE.HemisphereLight(0xeaf2ff, 0xf3d9c4, 1.1));
+  const key = new THREE.DirectionalLight(0xfff1e0, 2.7);
   key.position.set(7, 14, 9);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(3072, 3072);
   key.shadow.camera.left = -11; key.shadow.camera.right = 11;
   key.shadow.camera.top = 11; key.shadow.camera.bottom = -11;
   key.shadow.camera.near = 1; key.shadow.camera.far = 45;
@@ -51,8 +57,7 @@ export function createExperiment(canvas) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  const viewH = (VIEW_WIDTH * RENDER_H) / RENDER_W;
-  const camera = new THREE.OrthographicCamera(-VIEW_WIDTH / 2, VIEW_WIDTH / 2, viewH / 2, -viewH / 2, 0.1, 200);
+  const camera = new THREE.OrthographicCamera(-VIEW_WIDTH / 2, VIEW_WIDTH / 2, VIEW_HEIGHT / 2, -VIEW_HEIGHT / 2, 0.1, 200);
   const target = new THREE.Vector3(0, VIEW_TARGET_Y, 0);
   // Isometria classica: camera na diagonal (1, 1, 1), olhando o centro da base.
   camera.position.copy(target).addScaledVector(new THREE.Vector3(1, 1, 1).normalize(), CAMERA_DISTANCE);

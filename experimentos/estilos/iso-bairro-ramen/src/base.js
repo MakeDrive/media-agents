@@ -5,13 +5,14 @@
  * morros com portal de tunel por onde o trem entra e sai.
  *
  * Fluxo de dados: scene.js chama `createBase()` e recebe { group, update };
- * `update(t)` so desloca as ondinhas da agua e as faixas da cascata (shaders
- * com fase em ciclos inteiros, laco exato). As faixas de rua exportadas em ROADS sao as mesmas
+ * `update(t)` so desloca as ondinhas da agua, o ruido da cascata (ruido de
+ * valor PERIODICO na vertical, rolado um numero inteiro de periodos por laco)
+ * e pulsa a nevoa de espuma no pe da queda (laco exato). As faixas de rua exportadas em ROADS sao as mesmas
  * linhas que people.js usa como trajeto das pessoinhas.
  */
 
 import * as THREE from 'three';
-import { CANAL, COLORS, HALF, LAYERS, RAIL, cycles, makeRng, SEED } from './config.js';
+import { CANAL, COLORS, HALF, LAYERS, RAIL, cycles, makeRng, ramp, SEED } from './config.js';
 import { ball, box, mat, shadowed } from './kit.js';
 
 /** Largura das ruas e segmentos (x0,z0)->(x1,z1) das linhas centrais. */
@@ -34,19 +35,42 @@ export function groundHeightAt(x, z) {
 }
 
 const WATER_FLOW_CYCLES = 6;
-/** Cascata na borda frontal do canal: altura da queda e ciclos de rolagem das faixas por laco. */
-const FALL_HEIGHT = 5.6;
+/**
+ * Cascata na borda frontal do canal: altura da queda, ciclos de rolagem por
+ * laco e celulas de ruido ao longo da altura (= periodo vertical do ruido, em
+ * celulas; a rolagem de ramp * FALL_NOISE_CELLS fecha o laco). O padrao antigo
+ * (seno de vUv.y) desenhava chevrons regulares; o ruido de valor esticado na
+ * vertical da fios irregulares de agua.
+ */
+const FALL_HEIGHT = 8.2;
 const FALL_CYCLES = 12;
+const FALL_NOISE_CELLS = 5;
+/** Nevoa de espuma no pe da queda: bolotas (dx, dy, raio) relativas ao pe. */
+const MIST = [[0, 0, 0.55], [-0.5, 0.15, 0.4], [0.5, 0.1, 0.42], [-0.22, -0.3, 0.38], [0.28, -0.28, 0.34]];
 
 const fallShader = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `
-    uniform float uPhase; uniform vec3 uDeep; uniform vec3 uLight; varying vec2 vUv;
+    uniform float uScroll; uniform vec3 uDeep; uniform vec3 uLight; varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    // Ruido de valor com a coordenada y periodica (periodo py celulas).
+    float vnoise(vec2 p, float py){
+      vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      float y0 = mod(i.y, py); float y1 = mod(i.y + 1.0, py);
+      float a = hash(vec2(i.x, y0)); float b = hash(vec2(i.x + 1.0, y0));
+      float c = hash(vec2(i.x, y1)); float d = hash(vec2(i.x + 1.0, y1));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
     void main(){
-      float streak = sin(vUv.y * 26.0 + uPhase + sin(vUv.x * 17.0) * 2.0) * 0.5 + 0.5;
-      streak *= sin(vUv.x * 31.0) * 0.25 + 0.75;
-      vec3 c = mix(uDeep, uLight, 0.35 + streak * 0.6);
-      float a = smoothstep(0.0, 0.7, vUv.y) * (0.92 - 0.25 * abs(vUv.x - 0.5));
+      float P = ${FALL_NOISE_CELLS.toFixed(1)};
+      vec2 p = vec2(vUv.x * 11.0, vUv.y * P + uScroll);
+      float n = vnoise(p, P) * 0.6 + vnoise(p * 2.0, 2.0 * P) * 0.4;
+      float streak = smoothstep(0.3, 0.85, n);
+      vec3 c = mix(uDeep, uLight, 0.3 + streak * 0.65);
+      // Espuma branca na borda de onde a agua despenca.
+      c = mix(c, uLight, smoothstep(0.9, 1.0, vUv.y) * 0.85);
+      float side = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
+      float a = smoothstep(0.0, 0.4, vUv.y) * (0.55 + 0.4 * side) * (0.75 + 0.25 * streak);
       gl_FragColor = vec4(c, a);
       #include <colorspace_fragment>
     }`,
@@ -90,10 +114,11 @@ function buildStrata(group, rng) {
     const gx = (rng() * 2 - 1) * (HALF - 1.2);
     const gz = (rng() * 2 - 1) * (HALF - 1.2);
     const centrality = 1 - Math.max(Math.abs(gx), Math.abs(gz)) / HALF;
-    const r = 0.9 + centrality * 1.6 + rng() * 0.5;
+    const r = 0.9 + centrality * 1.7 + rng() * 0.5;
     const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), i % 3 === 0 ? darkRock : rockMat);
-    m.position.set(gx, top - r * 0.3 - centrality * 1.9, gz);
-    m.scale.set(1, 0.9 + centrality * 1.3, 1);
+    // Rochas mais pendentes no miolo: o diorama ganha altura no 9:16.
+    m.position.set(gx, top - r * 0.3 - centrality * 3.2, gz);
+    m.scale.set(1, 0.9 + centrality * 2.1, 1);
     m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
     group.add(shadowed(m));
   }
@@ -150,11 +175,21 @@ function buildCanal(group) {
     ...fallShader,
     transparent: true,
     depthWrite: false,
-    uniforms: { uPhase: { value: 0 }, uDeep: { value: new THREE.Color(COLORS.water) }, uLight: { value: new THREE.Color(0xffffff) } },
+    uniforms: { uScroll: { value: 0 }, uDeep: { value: new THREE.Color(COLORS.water) }, uLight: { value: new THREE.Color(0xffffff) } },
   }));
   fall.position.set(midX, -0.1 - FALL_HEIGHT / 2, HALF + 0.04);
   group.add(fall);
-  return [water, fall];
+  // Nevoa de espuma onde a queda se desfaz (bolotas brancas translucidas).
+  const mistMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf6f6, emissiveIntensity: 0.5, roughness: 1, transparent: true, opacity: 0.82, depthWrite: false });
+  const footY = -0.1 - FALL_HEIGHT * 0.78;
+  const mist = MIST.map(([dx, dy, r]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mistMat);
+    m.position.set(midX + dx, footY + dy, HALF + 0.25);
+    m.scale.z = 0.5;
+    group.add(m);
+    return m;
+  });
+  return [water, fall, mist];
 }
 
 /** Ponte de pedestre em arco (tabuleiro em gomos e guarda-corpo vermelho). */
@@ -228,12 +263,14 @@ export function createBase() {
   const group = new THREE.Group();
   buildStrata(group, rng);
   buildRoads(group);
-  const [water, fall] = buildCanal(group);
+  const [water, fall, mist] = buildCanal(group);
   group.add(buildHill(-1), buildHill(1));
   buildHedges(group, rng);
   function update(t) {
     water.material.uniforms.uPhase.value = cycles(t, WATER_FLOW_CYCLES);
-    fall.material.uniforms.uPhase.value = cycles(t, FALL_CYCLES);
+    fall.material.uniforms.uScroll.value = ramp(t, FALL_CYCLES) * FALL_NOISE_CELLS;
+    // Espuma pulsando (ciclos inteiros, fase por bolota): laco exato.
+    mist.forEach((m, i) => { m.scale.x = m.scale.y = 1 + 0.12 * Math.sin(cycles(t, 6) + i * 1.9); });
   }
   return { group, update };
 }

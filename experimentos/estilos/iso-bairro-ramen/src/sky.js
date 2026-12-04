@@ -1,31 +1,42 @@
 /**
  * Ceu pastel de estudio: fundo em degrade (azul-claro no alto, pessego em
- * baixo, com uma nevoa luminosa) e nuvens fofas que flutuam devagar atras e
- * na frente da base.
+ * baixo, com uma nevoa luminosa) e nuvens fofas que atravessam o quadro atras
+ * e na frente da base.
  *
  * Fluxo de dados: scene.js chama `createSky(camera)`; tudo aqui e filho da
  * camera ortografica (o fundo e as nuvens ficam sempre enquadrados, a
- * qualquer distancia). `update(t)` balanca as nuvens com `cycles(t, 1)` e
- * fases diferentes (oscilacao, nao translacao: nada surge ou some na borda,
- * e o laco fecha exato).
+ * qualquer distancia). Cada nuvem tem um formato proprio (bolotas sorteadas
+ * por makeRng(SEED)) e pertence a uma camada com velocidade propria
+ * (paralaxe: as de tras andam 1 travessia por laco, as da frente 2). A posicao
+ * x vem de `ramp(t, travessias, fase)` sobre um percurso que comeca e termina
+ * fora do quadro: a nuvem sai por uma borda e reentra pela outra sem
+ * aparecer de repente, e em t = DURATION tudo volta ao lugar (laco exato).
  */
 
 import * as THREE from 'three';
-import { COLORS, RENDER_H, RENDER_W, VIEW_WIDTH, cycles } from './config.js';
+import { COLORS, SEED, VIEW_HEIGHT, VIEW_WIDTH, cycles, makeRng, ramp } from './config.js';
 
-const VIEW_HEIGHT = (VIEW_WIDTH * RENDER_H) / RENDER_W;
-
-/** Nuvens: posicao no plano da camera (x, y), escala, profundidade (atras/frente) e amplitude do balanco. */
+/**
+ * Camadas de nuvem: profundidade no espaco da camera, travessias por laco
+ * (inteiro, laco exato) e sentido. A da frente e maior e mais rapida.
+ */
+const LAYERS = {
+  back: { z: -180, crossings: 1, dir: 1 },
+  front: { z: -8, crossings: 2, dir: 1 },
+};
+/** Nuvens: altura no plano da camera (fracao da meia-altura), escala, camada e fase inicial. */
 const CLOUDS = [
-  { x: -6.2, y: 13.5, s: 1.3, back: true, amp: 0.7, ph: 0.0 },
-  { x: 5.8, y: 10.8, s: 1.0, back: true, amp: 0.9, ph: 1.9 },
-  { x: -1.0, y: 15.6, s: 0.8, back: true, amp: 0.6, ph: 3.1 },
-  { x: 6.6, y: 15.2, s: 0.7, back: true, amp: 0.5, ph: 4.4 },
-  { x: -7.0, y: 7.2, s: 0.75, back: true, amp: 0.6, ph: 2.4 },
-  { x: -5.8, y: -12.5, s: 1.25, back: false, amp: 0.8, ph: 0.8 },
-  { x: 6.0, y: -14.2, s: 1.45, back: false, amp: 0.7, ph: 2.7 },
-  { x: 0.4, y: -15.8, s: 1.0, back: false, amp: 0.5, ph: 5.0 },
+  { y: 0.86, s: 1.3, layer: 'back', ph: 0.05 },
+  { y: 0.7, s: 1.0, layer: 'back', ph: 0.62 },
+  { y: 0.98, s: 0.8, layer: 'back', ph: 0.38 },
+  { y: 0.55, s: 0.75, layer: 'back', ph: 0.86 },
+  { y: 0.45, s: 0.65, layer: 'back', ph: 0.2 },
+  { y: -0.8, s: 1.25, layer: 'front', ph: 0.1 },
+  { y: -0.92, s: 1.45, layer: 'front', ph: 0.58 },
+  { y: -0.99, s: 1.0, layer: 'front', ph: 0.33 },
 ];
+/** Meia-largura maxima de uma nuvem de escala 1 (bolotas ate |x| 2.3 + raio). */
+const CLOUD_HALF_W = 2.9;
 
 const skyShader = {
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -40,13 +51,16 @@ const skyShader = {
     }`,
 };
 
-/** Nuvem: cacho de esferas achatadas em profundidade (fofas, iluminadas pela luz da cena). */
-function makeCloud(scale) {
+/** Nuvem: cacho de esferas achatadas com numero, posicao e tamanho das bolotas sorteados. */
+function makeCloud(scale, rng, material) {
   const g = new THREE.Group();
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf6eef8, emissiveIntensity: 0.45, roughness: 1 });
-  const lumps = [[0, 0, 1.0], [-1.0, -0.25, 0.75], [1.05, -0.2, 0.8], [-0.45, 0.45, 0.7], [0.55, 0.4, 0.65], [1.8, -0.4, 0.5], [-1.8, -0.45, 0.5]];
-  for (const [x, y, r] of lumps) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), m);
+  const lumps = 5 + Math.floor(rng() * 4);
+  for (let i = 0; i < lumps; i++) {
+    // A primeira bolota e o miolo; as demais se espalham para os lados e para cima.
+    const x = i === 0 ? 0 : (rng() * 2 - 1) * 1.9;
+    const r = i === 0 ? 0.9 + rng() * 0.25 : 0.45 + rng() * 0.45 * (1 - Math.abs(x) / 2.6);
+    const y = i === 0 ? 0 : -0.3 + rng() * 0.65 * (1 - Math.abs(x) / 2.2);
+    const s = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), material);
     s.position.set(x, y, 0);
     s.scale.set(1, 0.85, 0.5);
     g.add(s);
@@ -68,16 +82,23 @@ export function createSky(camera) {
   bg.position.z = -195;
   bg.renderOrder = -10;
   camera.add(bg);
+  const rng = makeRng(SEED * 17 + 11);
+  const material = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xf6eef8, emissiveIntensity: 0.45, roughness: 1 });
   const clouds = CLOUDS.map((c) => {
-    const cloud = makeCloud(c.s);
-    cloud.position.set(c.x, c.y, c.back ? -180 : -8);
+    const cloud = makeCloud(c.s, rng, material);
+    const layer = LAYERS[c.layer];
+    // Percurso de travessia: da borda esquerda (toda fora) a direita (toda fora).
+    const margin = CLOUD_HALF_W * c.s;
+    const span = VIEW_WIDTH + 2 * margin;
+    cloud.position.set(0, c.y * (VIEW_HEIGHT / 2), layer.z);
     camera.add(cloud);
-    return { cloud, ...c };
+    return { cloud, ...c, layer, span, baseY: c.y * (VIEW_HEIGHT / 2) };
   });
   function update(t) {
     for (const c of clouds) {
-      c.cloud.position.x = c.x + c.amp * Math.sin(cycles(t, 1) + c.ph);
-      c.cloud.position.y = c.y + 0.15 * Math.sin(cycles(t, 2) + c.ph);
+      const u = ramp(t, c.layer.crossings, c.ph);
+      c.cloud.position.x = c.layer.dir * (u * c.span - c.span / 2);
+      c.cloud.position.y = c.baseY + 0.12 * Math.sin(cycles(t, 2) + c.ph * 6.28);
     }
   }
   return { update };

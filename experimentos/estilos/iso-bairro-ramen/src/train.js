@@ -5,7 +5,7 @@
  *
  * Fluxo de dados: scene.js chama `createTrain(renderer)` e recebe
  * { group, update }. `update(t)` posiciona o trem a partir de
- * u = ramp(t, PASSES): em cada passagem ele percorre a via em TRAVEL_FRAC do
+ * u = ramp(t, 1) dividido em PASSES janelas: em cada passagem ele percorre a via em TRAVEL_FRAC do
  * periodo e passa o resto escondido nos tuneis; o sentido alterna a cada
  * passagem (PASSES e par, entao t = DURATION repete t = 0). Planos de corte
  * (clipping) escondem os vagoes alem dos portais, para que nada apareca fora
@@ -16,10 +16,18 @@ import * as THREE from 'three';
 import { CANAL, COLORS, RAIL, ramp } from './config.js';
 import { box, mat, shadowed } from './kit.js';
 
-/** Passagens por laco (PAR: o sentido alterna e o laco fecha) e fracao em movimento. */
-const PASSES = 2;
-const TRAVEL_FRAC = 0.6;
-const CAR_LEN = 1.3;
+/**
+ * Passagens por laco (PAR: o sentido alterna e o laco fecha) e fracao de cada
+ * passagem em que o trem esta na via (o resto, dentro dos tuneis). Com 2
+ * passagens a 0.6 o trem sumia ~40% do laco; 4 a 0.8 deixa a via vazia so
+ * ~1,2 s por passagem.
+ */
+const PASSES = 4;
+const TRAVEL_FRAC = 0.8;
+/** Vagao: comprimento, largura e altura (cabe no portal de 0.78 x 0.78). */
+const CAR_LEN = 1.45;
+const CAR_W = 0.58;
+const CAR_H = 0.58;
 const CAR_GAP = 0.08;
 const CARS = 3;
 const TRAIN_LEN = CARS * CAR_LEN + (CARS - 1) * CAR_GAP;
@@ -65,15 +73,15 @@ function buildCar(clipMats, isCab, facing) {
   const stripe = clip(mat(COLORS.vermilion));
   const glass = clip(mat(0x51618c, { emissive: 0xcfe6ff, glow: 0.25 }));
   const roof = clip(mat(0xc9c6cf));
-  const h = 0.5; const w = 0.5;
+  const h = CAR_H; const w = CAR_W;
   g.add(box(CAR_LEN, h, w, body, 0, 0.06, 0));
   g.add(box(CAR_LEN + 0.005, 0.07, w + 0.01, stripe, 0, 0.12, 0));
-  g.add(box(CAR_LEN + 0.004, 0.2, w + 0.008, clip(mat(0xfbf4e6)), 0, 0.27, 0));
-  g.add(box(CAR_LEN * 0.86, 0.13, w + 0.014, glass, 0, 0.305, 0));
+  g.add(box(CAR_LEN + 0.004, 0.24, w + 0.008, clip(mat(0xfbf4e6)), 0, 0.3, 0));
+  g.add(box(CAR_LEN * 0.86, 0.15, w + 0.014, glass, 0, 0.345, 0));
   g.add(box(CAR_LEN * 0.96, 0.06, w * 0.8, roof, 0, 0.06 + h, 0));
   g.add(box(CAR_LEN * 0.9, 0.06, w * 0.7, clip(mat(0x55515c)), 0, 0, 0));
   if (isCab) {
-    const nose = box(0.06, 0.2, w * 0.86, glass, facing * (CAR_LEN / 2 + 0.01), 0.3, 0);
+    const nose = box(0.06, 0.22, w * 0.86, glass, facing * (CAR_LEN / 2 + 0.01), 0.33, 0);
     g.add(nose);
     g.add(box(0.03, 0.05, 0.08, clip(mat(0xfff1b8, { emissive: 0xfff1b8, glow: 1 })), facing * (CAR_LEN / 2 + 0.02), 0.1, 0.13));
     g.add(box(0.03, 0.05, 0.08, clip(mat(0xfff1b8, { emissive: 0xfff1b8, glow: 1 })), facing * (CAR_LEN / 2 + 0.02), 0.1, -0.13));
@@ -96,13 +104,17 @@ export function createTrain(renderer) {
   }
   // Recorte alem dos portais (o trem "some" dentro do morro).
   const planes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), RAIL.portalX), new THREE.Plane(new THREE.Vector3(1, 0, 0), RAIL.portalX)];
-  for (const m of clipMats) m.clippingPlanes = planes;
+  // clipShadows: sem ele o trem escondido no tunel ainda projetava sombra em
+  // degraus na face do morro (o recorte so valia para a cor, nao para a sombra).
+  for (const m of clipMats) { m.clippingPlanes = planes; m.clipShadows = true; }
   train.position.set(0, RAIL.deckY + 0.03, RAIL.z);
   group.add(train);
 
   const travel = RAIL.portalX * 2 + TRAIN_LEN + 0.1; // da cabeca escondida a cauda escondida
   function update(t) {
-    const u = ramp(t, PASSES);
+    // u percorre o laco UMA vez e e dividido em PASSES janelas. (Antes era
+    // ramp(t, PASSES) e depois * PASSES de novo: PASSES^2 passagens por laco.)
+    const u = ramp(t, 1);
     const pass = Math.floor(u * PASSES);
     const local = u * PASSES - pass;
     const dir = pass % 2 === 0 ? 1 : -1;

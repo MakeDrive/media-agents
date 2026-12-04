@@ -6,7 +6,7 @@
  *
  * Fluxo de dados: serve.mjs serve a pasta -> Playwright carrega a pagina ->
  * page.evaluate(renderFrame) devolve o PNG em base64 -> frames/NNNN.png ->
- * ffmpeg (amplia RENDER -> 1080x1920, H.264 yuv420p, faststart) -> out/iso-bairro-ramen.mp4.
+ * ffmpeg (1080x1920, H.264 yuv420p, faststart) -> out/iso-bairro-ramen.mp4.
  * Retomavel: quadros ja existentes sao pulados (use --clean para recomecar).
  *
  * Uso: node render.mjs [--duration=24] [--seed=7] [--fps=30] [--limit=N] [--clean]
@@ -21,9 +21,9 @@ import { startServer } from './serve.mjs';
 
 // --- Constantes do estilo (o resto do arquivo e o harness comum) ---
 const VIDEO_NAME = 'iso-bairro-ramen';
-const RENDER_W = 540; // resolucao em que a pagina desenha (9:16)
-const RENDER_H = 960;
-const SCALE_FLAGS = 'lanczos'; // ampliacao suave: o tilt-shift ja desfoca as bordas
+const RENDER_W = 1080; // resolucao em que a pagina desenha (9:16): a do video, sem ampliar
+const RENDER_H = 1920;
+const SCALE_FLAGS = 'lanczos'; // so age se RENDER_* for menor que OUT_* (previa)
 const CRF = 24; // cena pastel e estatica comprime bem; confira o teto de 12 MB
 const DEFAULT_DURATION = 24;
 const DEFAULT_SEED = 7;
@@ -62,7 +62,7 @@ async function main() {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: RENDER_W, height: RENDER_H } });
   page.on('pageerror', (e) => console.error('pageerror:', e.message));
-  await page.goto(`http://127.0.0.1:${port}/index.html?capture=1&duration=${duration}&seed=${seed}&fps=${fps}`);
+  await page.goto(`http://127.0.0.1:${port}/index.html?capture=1&duration=${duration}&seed=${seed}&fps=${fps}&w=${RENDER_W}`);
   await page.waitForFunction(() => window.experimentReady === true, null, { timeout: 60000 });
   const started = Date.now();
   let done = 0;
@@ -79,7 +79,7 @@ async function main() {
   encode();
 }
 
-/** Monta o MP4 H.264 yuv420p com faststart, ampliando para 1080x1920. */
+/** Monta o MP4 H.264 yuv420p com faststart em 1080x1920. */
 function encode() {
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(FRAMES_DIR, '%04d.png'),
     '-frames:v', String(total), '-vf', `scale=${OUT_W}:${OUT_H}:flags=${SCALE_FLAGS},format=yuv420p`,

@@ -1,8 +1,10 @@
 /**
  * Construcoes do bairro: casinhas de telhado de duas aguas, a lanchonete de
  * lamen (fachada iluminada, cortina de pano na porta, placa so com glifos
- * abstratos, lanternas vermelhas), o varal de lanternas da pracinha, postes
- * com fios e a maquina de bebidas.
+ * abstratos, quatro lanternas vermelhas grandes no beiral e na empena, poca
+ * de luz quente no chao diante da porta: e o heroi do quadro), o varal de
+ * lanternas da pracinha, postes com fios e a maquina de bebidas. Toda
+ * construcao recebe um decalque de oclusao no pe das paredes.
  *
  * Fluxo de dados: scene.js chama `createBuildings()` e recebe
  * { group, update }. `update(t)` so faz as lanternas respirarem (intensidade
@@ -13,15 +15,26 @@
 
 import * as THREE from 'three';
 import { COLORS, cycles } from './config.js';
-import { ball, box, cyl, gableRoof, mat, shadowed } from './kit.js';
+import { ball, box, cyl, gableRoof, groundDecal, mat, shadowed } from './kit.js';
 
 const WALL = 0xf7efe3;
 const BEAM = 0x9c6b52;
 const GLASS = 0xbfe0ef;
+/** Lanternas do lamen: raio do corpo e tamanho do halo aditivo (multiplo do raio). */
+const SHOP_LANTERN_R = 0.2;
+const HALO_SCALE = 10;
+/** Oclusao cozida: quanto o decalque escuro passa da planta da construcao. */
+const AO_PAD = 0.5;
+
+/** Decalque de oclusao de contato sob uma planta w x d centrada em (x, z). */
+function footprintShade(x, z, w, d, opacity = 0.32) {
+  return groundDecal(w + AO_PAD, d + AO_PAD, x, z, { opacity });
+}
 
 /** Casinha: corpo, rodape de madeira, faixa de viga, telhado e janelas nas faces visiveis. */
 function makeHouse({ x, z, w, d, h, roof, ridgeAlongX = true, door = true }) {
   const g = new THREE.Group();
+  g.add(footprintShade(x, z, w, d));
   g.add(box(w + 0.04, 0.14, d + 0.04, mat(BEAM), x, 0, z));
   g.add(box(w, h, d, mat(WALL), x, 0, z));
   g.add(box(w + 0.03, 0.05, d + 0.03, mat(BEAM), x, h * 0.55, z));
@@ -71,7 +84,7 @@ function makeLantern(x, y, z, r, haloTex, lanterns) {
     map: haloTex, color: COLORS.lanternGlow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8,
   }));
   halo.position.set(x, y, z);
-  halo.scale.setScalar(r * 7);
+  halo.scale.setScalar(r * HALO_SCALE);
   g.add(halo);
   lanterns.push({ bodyMat, halo, phase: lanterns.length * 1.7 });
   return g;
@@ -96,6 +109,9 @@ function makeRamenShop(x, z, haloTex, lanterns) {
   const g = new THREE.Group();
   const w = 2.4; const d = 1.8; const h = 1.25;
   const front = z + d / 2;
+  g.add(footprintShade(x, z, w, d, 0.36));
+  // Poca de luz quente no chao diante da porta e da vitrine (aditiva).
+  g.add(groundDecal(w + 0.6, 1.5, x, front + 0.75, { color: 0xffa860, opacity: 0.55, additive: true }));
   g.add(box(w + 0.06, 0.16, d + 0.06, mat(0x6e4b3c), x, 0, z));
   g.add(box(w, h, d, mat(0xf3e2c8), x, 0, z));
   g.add(gableRoof(d + 0.5, 0.62, w + 0.4, mat(0x56638c), x, h, z, true));
@@ -109,8 +125,9 @@ function makeRamenShop(x, z, haloTex, lanterns) {
   const curtain = mat(0x3f5590);
   for (let i = 0; i < 3; i++) g.add(box(0.15, 0.32, 0.03, curtain, doorX - 0.16 + i * 0.16, 0.66, front + 0.06));
   g.add(ball(0.045, mat(0xffffff), doorX, 0.83, front + 0.08, 1, 1, 0.3, 10)); // glifo circular, sem letra
-  // Toldo inclinado e placa de madeira com glifos abstratos (discos e onda).
-  const awning = box(w + 0.1, 0.05, 0.5, mat(COLORS.vermilion), x, 1.0, front + 0.2);
+  // Toldo inclinado (mais estreito que a fachada, para as lanternas do beiral
+  // penderem nas quinas sem atravessa-lo) e placa com glifos abstratos.
+  const awning = box(w - 0.3, 0.05, 0.5, mat(COLORS.vermilion), x, 1.0, front + 0.2);
   awning.rotation.x = 0.28;
   g.add(awning);
   g.add(box(1.3, 0.34, 0.06, mat(0x7b4a3a), x, h + 0.08, front + 0.08));
@@ -120,10 +137,16 @@ function makeRamenShop(x, z, haloTex, lanterns) {
   g.add(box(0.04, 0.4, 0.9, mat(COLORS.windowWarm, { emissive: COLORS.windowWarm, glow: 0.8 }), x + w / 2 + 0.01, 0.42, z + 0.1));
   g.add(box(1.1, 0.06, 0.22, mat(COLORS.woodLight), x + 0.42, 0.42, front + 0.42));
   for (let i = 0; i < 3; i++) g.add(cyl(0.07, 0.07, 0.24, mat(COLORS.vermilion), x + 0.06 + i * 0.36, 0, front + 0.72, 10));
-  g.add(makeLantern(doorX - 0.36, 0.95, front + 0.14, 0.13, haloTex, lanterns));
-  g.add(makeLantern(x + w / 2 - 0.1, 0.95, front + 0.42, 0.13, haloTex, lanterns));
-  // Estandartes de pano (so cor, sem texto).
-  for (const [bx, color] of [[x - w / 2 - 0.2, 0xf5c3d2], [x + w / 2 + 0.2, 0x9fd3e6]]) {
+  // Lanternas grandes: duas nas quinas do beiral da fachada e duas sob a
+  // empena da face +x (todas nas faces que a camera ve).
+  const lanternY = h - 0.08 - SHOP_LANTERN_R * 1.25;
+  const eaveZ = front + 0.22;
+  const gableX = x + w / 2 + 0.18;
+  for (const [lx, lz] of [[x - w / 2 - 0.12, eaveZ], [x + w / 2 + 0.12, eaveZ], [gableX, z + 0.5], [gableX, z - 0.5]]) {
+    g.add(makeLantern(lx, lanternY, lz, SHOP_LANTERN_R, haloTex, lanterns));
+  }
+  // Estandartes de pano (so cor, sem texto), afastados das lanternas.
+  for (const [bx, color] of [[x - w / 2 - 0.45, 0xf5c3d2], [x + w / 2 + 0.45, 0x9fd3e6]]) {
     g.add(cyl(0.02, 0.02, 1.25, mat(0x5b4a44), bx, 0, front + 0.3, 6));
     g.add(box(0.03, 0.75, 0.24, mat(color), bx, 0.38, front + 0.42));
   }
@@ -135,13 +158,8 @@ function makeLanternString(x0, x1, z, haloTex, lanterns) {
   const g = new THREE.Group();
   const top = 1.55;
   for (const x of [x0, x1]) g.add(cyl(0.04, 0.05, top, mat(COLORS.wood), x, 0, z, 8));
-  const pts = [];
   const n = 6;
-  for (let i = 0; i <= 20; i++) {
-    const u = i / 20;
-    pts.push(new THREE.Vector3(x0 + (x1 - x0) * u, top - 0.22 * Math.sin(Math.PI * u), z));
-  }
-  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x4a3c3c })));
+  g.add(sagWire(new THREE.Vector3(x0, top, z), new THREE.Vector3(x1, top, z), 0.22, mat(0x4a3c3c)));
   for (let i = 1; i < n; i++) {
     const u = i / n;
     g.add(makeLantern(x0 + (x1 - x0) * u, top - 0.22 * Math.sin(Math.PI * u) - 0.15, z, 0.09, haloTex, lanterns));
@@ -149,25 +167,47 @@ function makeLanternString(x0, x1, z, haloTex, lanterns) {
   return g;
 }
 
-/** Postes de concreto com travessa e fios caidos entre eles. */
+/**
+ * Fio caido entre dois pontos (catenaria aproximada por seno), como tubo fino:
+ * em 1080x1920 uma THREE.Line de 1 px some e serrilha; o tubo tem espessura
+ * em unidades de mundo e passa pelo MSAA.
+ */
+function sagWire(a, b, sag, material, radius = 0.012) {
+  const pts = Array.from({ length: 17 }, (_, k) => {
+    const u = k / 16;
+    return new THREE.Vector3().lerpVectors(a, b, u).setY(a.y + (b.y - a.y) * u - sag * Math.sin(Math.PI * u));
+  });
+  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, radius, 5), material);
+  m.castShadow = true;
+  return m;
+}
+
+/**
+ * Postes de concreto com travessa e dois fios caidos entre eles. A travessa e
+ * o afastamento dos fios sao PERPENDICULARES ao vao (antes iam ao longo dele e
+ * os dois fios se sobrepunham num so).
+ */
 function makePolesAndWires(points) {
   const g = new THREE.Group();
   const poleMat = mat(0xb9b3ad);
+  const armMat = mat(0x8e8782);
+  const wireMat = mat(0x5a5560);
   const height = 2.5;
-  for (const [x, z] of points) {
+  points.forEach(([x, z], i) => {
     g.add(cyl(0.045, 0.06, height, poleMat, x, 0, z, 8));
-    g.add(box(0.06, 0.05, 0.5, mat(0x8e8782), x, height - 0.25, z));
-  }
-  const wireMat = new THREE.LineBasicMaterial({ color: 0x5a5560 });
+    const [nx, nz] = points[Math.min(i + 1, points.length - 1)];
+    const [px, pz] = points[Math.max(i - 1, 0)];
+    const alongX = Math.abs(nx - px) > Math.abs(nz - pz);
+    g.add(box(alongX ? 0.06 : 0.5, 0.05, alongX ? 0.5 : 0.06, armMat, x, height - 0.25, z));
+  });
   for (let i = 0; i < points.length - 1; i++) {
     const [ax, az] = points[i]; const [bx, bz] = points[i + 1];
-    for (const off of [-0.18, 0.18]) {
-      const pts = [];
-      for (let k = 0; k <= 16; k++) {
-        const u = k / 16;
-        pts.push(new THREE.Vector3(ax + (bx - ax) * u, height - 0.22 - 0.35 * Math.sin(Math.PI * u), az + (bz - az) * u + off));
-      }
-      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat));
+    const len = Math.hypot(bx - ax, bz - az);
+    // Normal do vao no plano do chao: afasta os dois fios para as pontas da travessa.
+    const ox = -(bz - az) / len; const oz = (bx - ax) / len;
+    for (const off of [-0.2, 0.2]) {
+      g.add(sagWire(new THREE.Vector3(ax + ox * off, height - 0.22, az + oz * off),
+        new THREE.Vector3(bx + ox * off, height - 0.22, bz + oz * off), 0.35, wireMat));
     }
   }
   return g;
@@ -197,14 +237,15 @@ export function createBuildings() {
   for (const h of houses) group.add(makeHouse(h));
   group.add(makeRamenShop(3.1, 2.4, haloTex, lanterns));
   group.add(makeLanternString(1.45, 4.75, 4.42, haloTex, lanterns));
-  group.add(makePolesAndWires([[0.45, -3.3], [0.45, 1.1], [0.45, 4.45]]));
-  group.add(makeVendingMachine(4.75, 0.95));
+  // Postes e maquina fora das faixas de pedestre de people.js (rua x=0.9 e x=5.3, faixas +-0.32).
+  group.add(makePolesAndWires([[0.2, -3.3], [0.2, 1.1], [0.2, 4.45]]));
+  group.add(makeVendingMachine(4.58, 0.95));
   function update(t) {
     // Respiracao suave das lanternas: 4 ciclos inteiros por laco, fase por lanterna.
     for (const l of lanterns) {
       const s = 0.5 + 0.5 * Math.sin(cycles(t, 4) + l.phase);
       l.bodyMat.emissiveIntensity = 1.05 + 0.35 * s;
-      l.halo.material.opacity = 0.55 + 0.3 * s;
+      l.halo.material.opacity = 0.75 + 0.25 * s;
     }
   }
   return { group, update };

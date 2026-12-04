@@ -11,13 +11,19 @@
  */
 
 import * as THREE from 'three';
-import { RENDER_H, RENDER_W } from './config.js';
+import { PX_SCALE, RENDER_H, RENDER_W } from './config.js';
 
-/** Faixa nitida (centro e meia-altura em fracao da tela) e raio maximo do desfoque (px). */
-export const FOCUS_Y = 0.52;
-const FOCUS_HALF = 0.12;
-const FOCUS_RAMP = 0.26;
-const MAX_RADIUS = 6.5;
+/**
+ * Faixa nitida (centro e meia-altura em fracao da tela, a partir de baixo) e
+ * raio maximo do desfoque. O centro fica no miolo do bairro (lamen, ponte do
+ * trem); faixa estreita + rampa curta = efeito miniatura bem marcado. O raio
+ * e dado em px da referencia 540 e escala com a resolucao real (PX_SCALE),
+ * senao o desfoque encolheria pela metade ao desenhar em 1080x1920.
+ */
+export const FOCUS_Y = 0.6;
+const FOCUS_HALF = 0.09;
+const FOCUS_RAMP = 0.2;
+const MAX_RADIUS = 7 * PX_SCALE;
 const SATURATION = 1.14;
 
 const blurCommon = `

@@ -1,11 +1,14 @@
 /**
- * Kit de montagem do diorama: materiais em cache e atalhos para criar caixas,
- * esferas, cilindros e telhados de duas aguas ja posicionados e com sombra.
+ * Kit de montagem do diorama: materiais em cache, atalhos para criar caixas,
+ * esferas, cilindros e telhados de duas aguas ja posicionados e com sombra, e
+ * decalques de chao (oclusao cozida sob construcoes e copas; poca de luz
+ * quente diante do lamen).
  *
  * Fluxo de dados: base.js, buildings.js, nature.js, train.js e people.js
- * chamam `mat`, `box`, `ball`, `cyl` e `gableRoof` para criar malhas; o
- * cache de materiais evita centenas de materiais repetidos (menos trocas de
- * estado no WebGL por software). Nada aqui depende do tempo.
+ * chamam `mat`, `box`, `ball`, `cyl`, `gableRoof` e `groundDecal` para criar
+ * malhas; o cache de materiais e de texturas evita centenas de objetos
+ * repetidos (menos trocas de estado no WebGL por software). Nada aqui
+ * depende do tempo.
  */
 
 import * as THREE from 'three';
@@ -79,4 +82,51 @@ export function gableRoof(w, h, len, material, x, y, z, alongX = false) {
   m.position.set(x, y, z);
   if (alongX) m.rotation.y = Math.PI / 2;
   return shadowed(m);
+}
+
+/** Altura dos decalques: acima da rua (0.05) para nao brigar no depth. */
+const DECAL_Y = 0.056;
+const decalTextures = new Map();
+
+/**
+ * Mascara de bordas esfumadas (canvas, gerada uma vez por forma): branco no
+ * miolo caindo a preto nas bordas, retangular ou redonda. Serve de alphaMap
+ * dos decalques (o three le a mascara do canal verde, por isso o valor vai no
+ * RGB).
+ */
+function decalTexture(round) {
+  if (decalTextures.has(round)) return decalTextures.get(round);
+  const size = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      // Distancia ate a borda, em fracao (0 na borda, 1 no centro).
+      const c = (size - 1) / 2;
+      const e = round ? Math.max(0, 1 - Math.hypot(i - c, j - c) / c) : Math.min(i, j, size - 1 - i, size - 1 - j) / (size / 2);
+      const v = Math.round(255 * Math.min(1, e / 0.55) ** 1.6);
+      img.data.set([v, v, v, 255], (j * size + i) * 4);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  decalTextures.set(round, new THREE.CanvasTexture(c));
+  return decalTextures.get(round);
+}
+
+/**
+ * Decalque deitado no chao, centrado em (x, z), de w x d unidades.
+ * Escuro e translucido = oclusao de contato cozida (pe de parede, sombra de
+ * copa); `additive` = luz que vaza para o chao (lanterna, porta acesa).
+ */
+export function groundDecal(w, d, x, z, { color = 0x3d3046, opacity = 0.3, additive = false, round = false } = {}) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({
+    color, alphaMap: decalTexture(round), transparent: true, opacity, depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, DECAL_Y, z);
+  return m;
 }

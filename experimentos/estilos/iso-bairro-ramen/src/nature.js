@@ -1,16 +1,20 @@
 /**
  * Natureza do bairro: cerejeiras floridas (tronco + copa em cachos de
- * esferas rosadas), tapete de petalas no chao e petalas caindo.
+ * esferas rosadas, oclusao cozida no chao), tapete de petalas no chao e
+ * petalas caindo.
  *
  * Fluxo de dados: scene.js chama `createNature()` e recebe { group, update }.
  * Cada petala que cai e uma instancia de um InstancedMesh; `update(t)` calcula
  * a posicao a partir de u = ramp(t, n, fase) com n inteiro (a petala desce
  * da copa ao chao, nasce e some por escala), entao t = DURATION repete t = 0.
+ * Parte das petalas (DRIFTERS) e levada pelo vento para fora da base e cai na
+ * frente do corte em camadas, ate abaixo do topo, para o efeito ser visto
+ * tambem fora do miolo do bairro.
  */
 
 import * as THREE from 'three';
-import { COLORS, SEED, makeRng, ramp } from './config.js';
-import { ball, mat, shadowed } from './kit.js';
+import { COLORS, HALF, SEED, makeRng, ramp } from './config.js';
+import { ball, groundDecal, mat, shadowed } from './kit.js';
 
 /** Cerejeiras: posicao (x, z) e porte. */
 const TREES = [
@@ -18,9 +22,19 @@ const TREES = [
   { x: 1.6, z: -3.15, s: 0.9 }, { x: -2.3, z: -3.45, s: 0.85 }, { x: -1.9, z: -5.3, s: 0.9 },
   { x: 2.2, z: -5.3, s: 0.95 }, { x: -5.4, z: 4.6, s: 0.8 }, { x: 3.7, z: -5.4, s: 0.7 },
 ];
-const PETALS = 90;
+/**
+ * Petalas caindo: total, quantas vao para fora da base, raio (legivel no
+ * celular: ~6 px em 1080 de largura) e cor rosa saturada o bastante para se
+ * destacar do chao claro e do ceu pastel.
+ */
+const PETALS = 170;
+const DRIFTERS = 50;
+const PETAL_RADIUS = 0.1;
+const PETAL_COLOR = 0xf27fa6;
 /** Vento leve: deslocamento total de cada petala durante a queda. */
 const WIND = new THREE.Vector3(0.55, 0, 0.35);
+/** Altura final das petalas que caem fora da base (na frente das camadas). */
+const DRIFT_FLOOR = -3.2;
 
 function makeTree({ x, z, s }, rng) {
   const g = new THREE.Group();
@@ -52,7 +66,33 @@ function makeTree({ x, z, s }, rng) {
     p.position.set(x + Math.cos(a) * d, 0.035, z + Math.sin(a) * d);
     g.add(p);
   }
-  return { group: shadowed(g, true, true), crownY, x, z, s };
+  shadowed(g, true, true);
+  // Oclusao cozida sob a copa (adicionada depois do shadowed: decalque nao projeta sombra).
+  g.add(groundDecal(1.9 * s, 1.9 * s, x, z, { opacity: 0.28, round: true }));
+  return { group: g, crownY, x, z, s };
+}
+
+/**
+ * Semente de uma petala: ponto de partida na copa, vento total, altura final,
+ * ciclos de queda por laco (inteiro) e giro. A que sai da base (`drifter`)
+ * recebe vento ate passar da borda +x ou +z e cai ate DRIFT_FLOOR.
+ */
+function makePetalSeed(drifter, tree, rng) {
+  const a = rng() * Math.PI * 2; const d = rng() * 0.6 * tree.s;
+  const x = tree.x + Math.cos(a) * d; const z = tree.z + Math.sin(a) * d;
+  let wind = WIND;
+  if (drifter) {
+    // Sai pela borda mais proxima entre +x e +z, ate 0.4..1.4 alem dela.
+    const out = 0.4 + rng();
+    wind = HALF - x < HALF - z
+      ? new THREE.Vector3(HALF + out - x, 0, 0.3 + rng() * 0.6)
+      : new THREE.Vector3(0.3 + rng() * 0.6, 0, HALF + out - z);
+  }
+  return {
+    drifter, x, z, y: tree.crownY + (rng() - 0.5) * 0.3, wind, floor: drifter ? DRIFT_FLOOR + rng() : 0.04,
+    n: drifter ? 1 + Math.floor(rng() * 2) : 1 + Math.floor(rng() * 3),
+    phase: rng(), spin: 2 + Math.floor(rng() * 4), sway: 0.08 + rng() * 0.12,
+  };
 }
 
 export function createNature() {
@@ -60,18 +100,13 @@ export function createNature() {
   const group = new THREE.Group();
   const trees = TREES.map((t) => makeTree(t, rng));
   for (const t of trees) group.add(t.group);
-  const petalGeo = new THREE.CircleGeometry(0.045, 5);
+  const petalGeo = new THREE.CircleGeometry(PETAL_RADIUS, 6);
   petalGeo.scale(1, 0.6, 1);
-  const petalMat = new THREE.MeshBasicMaterial({ color: 0xf9c6d6, side: THREE.DoubleSide });
+  const petalMat = new THREE.MeshBasicMaterial({ color: PETAL_COLOR, side: THREE.DoubleSide });
   const petals = new THREE.InstancedMesh(petalGeo, petalMat, PETALS);
-  const seeds = Array.from({ length: PETALS }, (_, i) => {
-    const tree = trees[i % trees.length];
-    const a = rng() * Math.PI * 2; const d = rng() * 0.6 * tree.s;
-    return {
-      x: tree.x + Math.cos(a) * d, z: tree.z + Math.sin(a) * d, y: tree.crownY + (rng() - 0.5) * 0.3,
-      n: 1 + Math.floor(rng() * 3), phase: rng(), spin: 2 + Math.floor(rng() * 4), sway: 0.08 + rng() * 0.12,
-    };
-  });
+  // Arvores perto das bordas visiveis (+x/+z) soltam as petalas que saem da base.
+  const edgeTrees = trees.filter((t) => t.x > 1.5 || t.z > 1.5);
+  const seeds = Array.from({ length: PETALS }, (_, i) => makePetalSeed(i < DRIFTERS, i < DRIFTERS ? edgeTrees[i % edgeTrees.length] : trees[i % trees.length], rng));
   group.add(petals);
   const dummy = new THREE.Object3D();
   function update(t) {
@@ -79,7 +114,11 @@ export function createNature() {
       const u = ramp(t, p.n, p.phase);
       const k = u * Math.PI * 2;
       const sway = Math.sin(k * 2) * p.sway;
-      dummy.position.set(p.x + WIND.x * u + sway, p.y * (1 - u) + 0.04, p.z + WIND.z * u - sway * 0.5);
+      // Quem sai da base anda rapido na horizontal (ease-out) e cai devagar no
+      // inicio (ease-in): cruza a borda ainda acima da grama, sem atravessar o chao.
+      const h = p.drifter ? 1 - (1 - u) ** 3 : u;
+      const v = p.drifter ? u * u : u;
+      dummy.position.set(p.x + p.wind.x * h + sway, p.y + (p.floor - p.y) * v, p.z + p.wind.z * h - sway * 0.5);
       dummy.rotation.set(k * p.spin, k * (p.spin - 1), k);
       dummy.scale.setScalar(Math.min(1, u * 10, (1 - u) * 10));
       dummy.updateMatrix();

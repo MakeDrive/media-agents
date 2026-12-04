@@ -11,9 +11,10 @@ luz suave de estúdio com sombras macias, céu pastel com nuvens e profundidade 
 (desfoque gradiente nas faixas superior e inferior). Placas e cortinas só têm discos e faixas, nunca
 letras.
 
-Laço perfeito: tudo é função periódica de `t / DURAÇÃO` com número inteiro de ciclos (trem em 2
-passagens com sentido alternado, pessoas em voltas inteiras com passadas inteiras, pétalas,
-nuvens, água, cascata e lanternas).
+Laço perfeito: tudo é função periódica de `t / DURAÇÃO` com número inteiro de ciclos (trem em 4
+passagens com sentido alternado, na via ~80% do tempo; pessoas em voltas inteiras com passadas
+inteiras; pétalas; nuvens que atravessam o quadro em travessias inteiras, com paralaxe entre a
+camada de trás e a da frente; água; ruído periódico da cascata; lanternas).
 
 ## Como rodar
 
@@ -25,7 +26,8 @@ npm install && node render.mjs      # gera out/iso-bairro-ramen.mp4 (1080x1920, 
 node serve.mjs                      # ver ao vivo em http://127.0.0.1:8080/
 ```
 
-A cena é desenhada em 540x960 e ampliada para 1080x1920 no ffmpeg. A renderização é determinística
+A cena é desenhada direto em 1080x1920 (cerca de 0,7 s por quadro no Chromium por software, ~9 min
+por vídeo); para prévia rápida, `?w=540` na URL desenha em 540x960. A renderização é determinística
 (tempo por código) e retomável: quadros já gravados em `frames/` são pulados; `--clean` recomeça.
 
 ## Parâmetros
