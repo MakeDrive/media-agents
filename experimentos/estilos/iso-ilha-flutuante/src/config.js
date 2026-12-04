@@ -5,7 +5,7 @@
  *
  * Fluxo de dados: importado por todos os modulos de src/. No navegador, os
  * valores padrao podem ser sobrescritos por parametros de URL
- * (?duration=24&seed=11&fps=30), que e como o render.mjs repassa a linha de
+ * (?duration=24&seed=11&fps=30&ep=0), que e como o render.mjs repassa a linha de
  * comando para a pagina. Nenhum valor depende de relogio real: o tempo e
  * sempre um argumento t (segundos), para a renderizacao ser deterministica.
  *
@@ -23,6 +23,11 @@ export const DURATION = numParam('duration', 24, 20, 28);
 export const FPS = numParam('fps', 30, 10, 60);
 /** Semente: muda posicao de arvores, flores, pedras e gotas. */
 export const SEED = numParam('seed', 11, 0, 99999);
+/**
+ * Modo de episodio da serie "Incident Island" (?ep=1|2|3); 0 = video de laco
+ * de sempre. Ver episodes.js (linha do tempo) e director.js (ligacao).
+ */
+export const EPISODE = Math.round(numParam('ep', 0, 0, 3));
 
 /** Resolucao em que a cena e desenhada: nativa 1080x1920 (~0,5 s por quadro no SwiftShader). Igual ao render.mjs. */
 export const RENDER_W = 1080;

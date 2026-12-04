@@ -9,6 +9,8 @@
  * inteiros): o deslocamento das listras pula exatamente 1 no fim do laco, o
  * que e invisivel dentro de fract(). Gotas e nevoa usam `ramp` por particula
  * com fase propria, nascendo e morrendo com opacidade zero.
+ * Modo de episodio: `setFlow(f)` multiplica a opacidade da queda, do halo, das
+ * gotas e da nevoa (padrao 1 = video de laco inalterado).
  */
 
 import * as THREE from 'three';
@@ -46,6 +48,7 @@ const FLOW_FRAGMENT = /* glsl */ `
   uniform float uFadeStart;
   uniform float uFadeEnd;
   uniform float uDensity;
+  uniform float uFlow;
   uniform vec3 uDeep;
   uniform vec3 uBright;
   varying vec2 vUv;
@@ -70,7 +73,7 @@ const FLOW_FRAGMENT = /* glsl */ `
     c = mix(c, uBright, lip * 0.6);
     float edge = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
     float fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, vUv.y);
-    gl_FragColor = vec4(c, 0.9 * edge * fade);
+    gl_FragColor = vec4(c, 0.9 * edge * fade * uFlow);
     #include <colorspace_fragment>
   }
 `;
@@ -78,12 +81,13 @@ const FLOW_FRAGMENT = /* glsl */ `
 /** Halo luminoso aditivo atras da queda. */
 const GLOW_FRAGMENT = /* glsl */ `
   uniform float uLen;
+  uniform float uFlow;
   uniform vec3 uColor;
   varying vec2 vUv;
   void main() {
     float d = abs(vUv.x - 0.5) * 2.0;
     float fall = smoothstep(0.0, 0.6, vUv.y) * (1.0 - smoothstep(uLen * 0.45, uLen, vUv.y));
-    float a = exp(-d * d * 3.5) * 0.32 * fall;
+    float a = exp(-d * d * 3.5) * 0.32 * fall * uFlow;
     gl_FragColor = vec4(uColor * a, a);
     #include <colorspace_fragment>
   }
@@ -137,7 +141,7 @@ function flowMaterial(density, fadeStart, fadeEnd) {
     vertexShader: WATER_VERTEX,
     fragmentShader: FLOW_FRAGMENT,
     uniforms: {
-      uScroll: { value: 0 }, uFadeStart: { value: fadeStart }, uFadeEnd: { value: fadeEnd }, uDensity: { value: density },
+      uScroll: { value: 0 }, uFadeStart: { value: fadeStart }, uFadeEnd: { value: fadeEnd }, uDensity: { value: density }, uFlow: { value: 1 },
       uDeep: { value: new THREE.Color(COLORS.water) }, uBright: { value: new THREE.Color(COLORS.waterBright) },
     },
     transparent: true,
@@ -190,7 +194,7 @@ export function createWater(rng, layout) {
   const glow = ribbon(fallPts, () => across.clone(), (k) => 2.8 - 1.4 * k); // halo afina na ponta
   const glowMat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX, fragmentShader: GLOW_FRAGMENT,
-    uniforms: { uLen: { value: glow.length }, uColor: { value: new THREE.Color(0x7fd8ff) } },
+    uniforms: { uLen: { value: glow.length }, uFlow: { value: 1 }, uColor: { value: new THREE.Color(0x7fd8ff) } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
   const glowMesh = new THREE.Mesh(glow.geo, glowMat);
@@ -206,6 +210,15 @@ export function createWater(rng, layout) {
   const tmp = new THREE.Vector3();
   const dropColor = new THREE.Color(0xe8fdff);
   const mistColor = new THREE.Color(MIST_COLOR);
+
+  // Modo de episodio: `setFlow(f)` (0..1) corta a queda em soluços; o riacho e o lago seguem.
+  group.setFlow = (f) => {
+    const flow = Math.min(1, Math.max(0, f));
+    fallMat.uniforms.uFlow.value = flow;
+    glowMat.uniforms.uFlow.value = flow;
+    drops.points.material.uniforms.uOpacity.value = flow;
+    mist.points.material.uniforms.uOpacity.value = 0.3 + 0.7 * flow;
+  };
 
   group.update = (t) => {
     fallMat.uniforms.uScroll.value = ramp(t, FALL_CYCLES);

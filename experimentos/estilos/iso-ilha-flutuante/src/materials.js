@@ -6,11 +6,13 @@
  * Fluxo de dados: os modulos de cena (island, cottage, windmill, flora,
  * waterfall, backdrop) pedem `toyMaterial(cor)` e `roundedBox(...)`; o cache
  * evita criar materiais iguais repetidos. `softDotTexture()` e usada pelos
- * sprites de fumaca, nevoa e brilho.
+ * sprites de fumaca, nevoa e brilho. `windowGlowMaterial()` e o vidro aceso
+ * unico das janelas (chale e moinho), que o modo de episodio apaga e reacende.
  */
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { COLORS } from './config.js';
 
 const materialCache = new Map();
 
@@ -21,6 +23,14 @@ export function toyMaterial(color, { emissive = 0x000000, emissiveIntensity = 0,
     materialCache.set(key, new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity, roughness, metalness: 0, flatShading: flat }));
   }
   return materialCache.get(key);
+}
+
+/** Opcoes do vidro aceso das janelas (brilho quente). */
+export const WINDOW_GLOW_OPTS = { emissive: COLORS.windowGlow, emissiveIntensity: 0.9 };
+
+/** Material compartilhado do vidro aceso (chale e moinho): um so, para acender/apagar tudo junto. */
+export function windowGlowMaterial() {
+  return toyMaterial(COLORS.windowGlow, WINDOW_GLOW_OPTS);
 }
 
 /** Malha de caixa arredondada pronta, com sombra ligada. */

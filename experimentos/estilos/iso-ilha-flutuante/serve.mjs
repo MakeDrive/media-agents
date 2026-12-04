@@ -19,7 +19,7 @@ export function startServer(port = 0) {
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const file = path.normalize(path.join(ROOT, rel === '/' ? 'index.html' : rel));
-    const blocked = file.includes(`${path.sep}out${path.sep}`) || file.includes(`${path.sep}frames${path.sep}`);
+    const blocked = file.includes(`${path.sep}out${path.sep}`) || /[\\/]frames(-ep\d+)?[\\/]/.test(file);
     if (!file.startsWith(ROOT) || blocked || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);

@@ -11,11 +11,14 @@
  * fonte unica para flora.js e waterfall.js evitarem sobreposicao. Cada quadro:
  * camera (orbita/zoom periodicos) -> grupo flutuante (bobbing) -> update(t) de
  * cada modulo -> render. Tudo usa ciclos inteiros na duracao (laco exato).
+ * Modo de episodio (EPISODE > 0, config.js): `director.time(t)` troca o tempo
+ * local pelo tempo de historia (0..72 s) antes dos updates e `director.apply`
+ * aplica a linha do tempo de episodes.js depois deles (director.js).
  */
 
 import * as THREE from 'three';
 import {
-  CAMERA_AZIMUTH_DEG, CAMERA_ELEVATION_DEG, CAMERA_TARGET_Y, COLORS, RENDER_H, RENDER_W, SEED, VIEW_HALF_WIDTH,
+  CAMERA_AZIMUTH_DEG, CAMERA_ELEVATION_DEG, CAMERA_TARGET_Y, COLORS, EPISODE, RENDER_H, RENDER_W, SEED, VIEW_HALF_WIDTH,
   WATERFALL_ANGLE, cycles, makeRng,
 } from './config.js';
 import { createBackgroundTexture, createClouds, createDust } from './backdrop.js';
@@ -24,6 +27,7 @@ import { createCottage } from './cottage.js';
 import { createWindmill } from './windmill.js';
 import { createFlora } from './flora.js';
 import { createWater } from './waterfall.js';
+import { createDirector } from './director.js';
 
 const CAMERA_DISTANCE = 50;
 const ORBIT_DEG = 3.5; // orbita minima (ida e volta, 1 ciclo no laco)
@@ -77,6 +81,7 @@ function createLights() {
   const fill = new THREE.DirectionalLight(0xc8b8ff, 0.55);
   fill.position.set(-6, 3, 7);
   g.add(sun, sun.target, fill);
+  g.userData = { hemi: g.children[0], sun, fill }; // o modo de episodio ajusta a luz na tempestade
   return g;
 }
 
@@ -105,10 +110,16 @@ export function createExperiment(canvas) {
   const islets = createIslets(rng);
   const clouds = createClouds(rng);
   const dust = createDust(rng);
-  scene.add(createLights(), floating, islets, clouds, dust);
+  const lights = createLights();
+  scene.add(lights, floating, islets, clouds, dust);
   const animated = [cottage.smoke, windmill, flora, water, islets, clouds, dust];
+  // Modo de episodio (?ep=N): o diretor acrescenta Nucleo, Cuidador e clima; sem ele, nada muda.
+  const director = EPISODE > 0
+    ? createDirector(EPISODE, { scene, camera, floating, lights: lights.userData, windmill, water, clouds, dust, lamp: cottage.lamp, layout })
+    : null;
 
-  function renderAt(t) {
+  function renderAt(frameTime) {
+    const t = director ? director.time(frameTime) : frameTime;
     const az = THREE.MathUtils.degToRad(CAMERA_AZIMUTH_DEG + ORBIT_DEG * Math.sin(cycles(t, 1)));
     const el = THREE.MathUtils.degToRad(CAMERA_ELEVATION_DEG + TILT_DEG * Math.sin(cycles(t, 2) + 0.7));
     camera.position.set(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)).multiplyScalar(CAMERA_DISTANCE).add(target);
@@ -118,6 +129,7 @@ export function createExperiment(canvas) {
     floating.position.y = BOB_HEIGHT * Math.sin(cycles(t, 2));
     floating.rotation.set(0.012 * Math.cos(cycles(t, 1)), 0, 0.014 * Math.sin(cycles(t, 1)));
     for (const a of animated) a.update(t);
+    if (director) director.apply(t);
     renderer.render(scene, camera);
   }
 

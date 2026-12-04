@@ -7,13 +7,22 @@
  * `windmill.update(t)`. O angulo das pas e `cycles(t, BLADE_TURNS)`: numero
  * inteiro de voltas na duracao, entao o laco fecha sem salto. As pas ficam no
  * +z local (o chamador vira o moinho para a camera com rotY).
+ * Modo de episodio: `setBladeAngle(rad)` substitui o giro constante pelo
+ * angulo integrado da linha do tempo (episodes.js), chamado depois do update.
  */
+
 
 import * as THREE from 'three';
 import { COLORS, cycles } from './config.js';
-import { roundedBox, toyMaterial, withShadow } from './materials.js';
+import { WINDOW_GLOW_OPTS, roundedBox, toyMaterial, withShadow } from './materials.js';
 
-const TOWER_H = 2.5;
+/** Geometria da torre exportada para o equipamento do modo de episodio (core.js). */
+export const TOWER_H = 2.5;
+export const TOWER_R_BASE = 0.62;
+export const TOWER_R_TOP = 0.38;
+const CAP_H = 0.75;
+/** Altura do bico do telhado conico (onde o Nucleo e montado). */
+export const CAP_TOP_Y = TOWER_H + 0.33 + CAP_H / 2;
 const HUB_Y = 2.55;
 const BLADE_LEN = 1.55;
 /** Voltas das pas no laco (inteiro); 5 voltas em 24 s = giro tranquilo. */
@@ -39,18 +48,18 @@ function blade() {
 export function createWindmill(position, rotY) {
   const g = new THREE.Group();
   const towerMat = toyMaterial(COLORS.wood);
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.62, TOWER_H, 16), towerMat);
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(TOWER_R_TOP, TOWER_R_BASE, TOWER_H, 16), towerMat);
   tower.position.y = TOWER_H / 2;
   g.add(tower);
   for (let i = 1; i <= 3; i++) {
     const y = (TOWER_H * i) / 4;
-    const radius = 0.62 - (0.24 * y) / TOWER_H;
+    const radius = TOWER_R_BASE - ((TOWER_R_BASE - TOWER_R_TOP) * y) / TOWER_H;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.01, 0.035, 8, 28), toyMaterial(COLORS.woodDark));
     ring.rotation.x = Math.PI / 2;
     ring.position.y = y;
     g.add(ring);
   }
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.75, 16), toyMaterial(COLORS.roof));
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, CAP_H, 16), toyMaterial(COLORS.roof));
   cap.position.y = TOWER_H + 0.33;
   const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 16), toyMaterial(COLORS.woodDark));
   capBase.position.y = TOWER_H + 0.02;
@@ -58,7 +67,7 @@ export function createWindmill(position, rotY) {
 
   const door = roundedBox(0.3, 0.5, 0.08, 0.05, COLORS.woodDark);
   door.position.set(0, 0.25, 0.6);
-  const win = roundedBox(0.2, 0.22, 0.06, 0.04, COLORS.windowGlow, { emissive: COLORS.windowGlow, emissiveIntensity: 0.9 });
+  const win = roundedBox(0.2, 0.22, 0.06, 0.04, COLORS.windowGlow, WINDOW_GLOW_OPTS);
   win.position.set(0, 1.45, 0.49);
   win.rotation.x = -0.09;
   g.add(door, win);
@@ -82,5 +91,7 @@ export function createWindmill(position, rotY) {
   g.update = (t) => {
     blades.rotation.z = -cycles(t, BLADE_TURNS);
   };
+  // Modo de episodio: o diretor sobrescreve o angulo (moinho que trava e volta).
+  g.setBladeAngle = (angle) => { blades.rotation.z = angle; };
   return g;
 }

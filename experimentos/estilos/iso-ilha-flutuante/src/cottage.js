@@ -8,17 +8,21 @@
  * `smoke` e um grupo separado (tambem no espaco da ilha, a partir do topo da
  * chamine) cujo `update(t)` sobe, cresce e apaga cada bolinha. Cada bolinha
  * segue `ramp(t, ciclos, fase)`, entao a fumaca fecha o laco sem salto.
+ * `lamp` expoe o material do lampiao para o modo de episodio apaga-lo; as
+ * janelas usam o vidro compartilhado `windowGlowMaterial()` (materials.js).
  */
 
 import * as THREE from 'three';
 import { COLORS, ramp, cycles } from './config.js';
-import { roundedBox, toyMaterial, withShadow } from './materials.js';
+import { WINDOW_GLOW_OPTS, roundedBox, toyMaterial, windowGlowMaterial, withShadow } from './materials.js';
 
 const WALL_W = 1.6;
 const WALL_H = 1.1;
 const WALL_D = 1.35;
 const BASE_H = 0.25;
 const GABLE_H = 0.78;
+/** Brilho do lampiao da porta (o modo de episodio o apaga junto com as janelas). */
+const LAMP_GLOW = 1.2;
 const SMOKE_PUFFS = 9;
 const SMOKE_CYCLES = 6; // cada bolinha vive DURATION/6 s (rampa longa: a coluna fica comprida)
 const SMOKE_RISE = 2.8;
@@ -32,7 +36,7 @@ const SMOKE_WIND = new THREE.Vector3(1, 0, -1).normalize().multiplyScalar(0.8);
 function windowPane(w, h) {
   const g = new THREE.Group();
   g.add(roundedBox(w + 0.08, h + 0.08, 0.05, 0.02, COLORS.woodDark));
-  const glass = roundedBox(w, h, 0.07, 0.02, COLORS.windowGlow, { emissive: COLORS.windowGlow, emissiveIntensity: 0.9 });
+  const glass = roundedBox(w, h, 0.07, 0.02, COLORS.windowGlow, WINDOW_GLOW_OPTS);
   g.add(glass);
   const barV = roundedBox(0.035, h, 0.09, 0.01, COLORS.woodDark);
   const barH = roundedBox(w, 0.035, 0.09, 0.01, COLORS.woodDark);
@@ -59,7 +63,7 @@ function roof() {
     g.add(slab);
   }
   // Janelinha redonda na empena da frente.
-  const round = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 20), toyMaterial(COLORS.windowGlow, { emissive: COLORS.windowGlow, emissiveIntensity: 0.9 }));
+  const round = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 20), windowGlowMaterial());
   round.rotation.x = Math.PI / 2;
   round.position.set(0, 0.3, WALL_D / 2 - 0.02);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 8, 24), toyMaterial(COLORS.woodDark));
@@ -143,7 +147,8 @@ export function createCottage(position, rotY) {
   // Lampiao ao lado da porta (brilho quente).
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.75, 8), toyMaterial(COLORS.woodDark));
   pole.position.set(0.62, 0.375, front + 0.35);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), toyMaterial(0xffe1a0, { emissive: 0xffc35a, emissiveIntensity: 1.2 }));
+  const lampMaterial = toyMaterial(0xffe1a0, { emissive: 0xffc35a, emissiveIntensity: LAMP_GLOW });
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 10), lampMaterial);
   lamp.position.set(0.62, 0.8, front + 0.35);
   g.add(pole, lamp);
 
@@ -152,5 +157,5 @@ export function createCottage(position, rotY) {
   withShadow(g);
   g.updateMatrixWorld(true);
   const chimneyTop = g.localToWorld(new THREE.Vector3(-0.42, BASE_H + WALL_H + 1.3, -0.3));
-  return { group: g, smoke: createSmoke(chimneyTop) };
+  return { group: g, smoke: createSmoke(chimneyTop), lamp: { material: lampMaterial, glow: LAMP_GLOW } };
 }

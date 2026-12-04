@@ -10,6 +10,9 @@
  * cada um por quadro. Nuvens sao posicionadas em coordenadas de tela
  * (deslocamento lateral, altura, profundidade) via screenToWorld (config.js).
  * Todo movimento e senoidal com ciclos inteiros (laco exato).
+ * Modo de episodio (director.js): reusa `paintGoldenSky` e `cloud`, e chama
+ * `clouds.setTone(k)` para escurecer as nuvens; sem essas chamadas o video de
+ * laco fica identico.
  */
 
 import * as THREE from 'three';
@@ -28,15 +31,11 @@ const DUST_GOLD_B = 0xffc65c;
 const CLOUD_WHITE = { color: 0xffffff, emissive: 0xffe6dc, emissiveIntensity: 0.55 };
 const CLOUD_PINK = { color: 0xf6dff0, emissive: 0xe9c6e4, emissiveIntensity: 0.45 };
 const PX = RENDER_H / 960;
+/** Cinza-lavanda das nuvens comuns sob a tempestade (modo de episodio). */
+const STORM_CLOUD_GRAY = 0x7a7392;
 
-/** Degrade vertical + brilho de sol, desenhado num canvas (sem assets externos). */
-export function createBackgroundTexture() {
-  const w = 270;
-  const h = 480;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d');
+/** Pinta o degrade vertical + brilho de sol num contexto 2D (reusado pelo modo de episodio). */
+export function paintGoldenSky(g, w, h) {
   const lin = g.createLinearGradient(0, 0, 0, h);
   lin.addColorStop(0, '#8db3e8');
   lin.addColorStop(0.32, '#c9c8ea');
@@ -52,15 +51,32 @@ export function createBackgroundTexture() {
   sun.addColorStop(1, 'rgba(255,214,160,0)');
   g.fillStyle = sun;
   g.fillRect(0, 0, w, h);
+}
+
+/** Tamanho do canvas do ceu (pequeno: o degrade e suave e a textura e ampliada). */
+export const SKY_CANVAS_W = 270;
+export const SKY_CANVAS_H = 480;
+
+/** Degrade vertical + brilho de sol, desenhado num canvas (sem assets externos). */
+export function createBackgroundTexture() {
+  const c = document.createElement('canvas');
+  c.width = SKY_CANVAS_W;
+  c.height = SKY_CANVAS_H;
+  paintGoldenSky(c.getContext('2d'), SKY_CANVAS_W, SKY_CANVAS_H);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-/** Uma nuvem fofa: esferas achatadas embaixo, brilho proprio na `tint` dada. */
-function cloud(rng, width, tint) {
+/**
+ * Uma nuvem fofa: esferas achatadas embaixo, brilho proprio na `tint` dada.
+ * Exportada para a nuvem de falha do modo de episodio (weather.js); o material
+ * fica em `userData.material` para quem precisa tingir a nuvem.
+ */
+export function cloud(rng, width, tint) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ ...tint, roughness: 1 });
+  g.userData.material = mat;
   const n = 5 + Math.floor(rng() * 3);
   for (let i = 0; i < n; i++) {
     const k = i / (n - 1) - 0.5;
@@ -99,6 +115,19 @@ export function createClouds(rng) {
     group.add(c);
     return { c, base, ...s };
   });
+  // Modo de episodio: `setTone(k)` escurece as nuvens na tempestade (k=0 mantem a tinta original).
+  const tones = items.map((it) => {
+    const mat = it.c.userData.material;
+    return { mat, color: mat.color.clone(), emissive: mat.emissive.clone(), intensity: mat.emissiveIntensity };
+  });
+  const stormGray = new THREE.Color(STORM_CLOUD_GRAY);
+  group.setTone = (k) => {
+    for (const tn of tones) {
+      tn.mat.color.copy(tn.color).lerp(stormGray, 0.85 * k);
+      tn.mat.emissive.copy(tn.emissive).lerp(stormGray, 0.85 * k);
+      tn.mat.emissiveIntensity = tn.intensity * (1 - 0.7 * k);
+    }
+  };
   group.update = (t) => {
     for (const it of items) {
       it.c.position.copy(it.base).addScaledVector(right, 0.35 * Math.sin(cycles(t, it.n) + it.ph));

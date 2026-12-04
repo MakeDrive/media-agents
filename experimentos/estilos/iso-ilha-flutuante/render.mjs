@@ -10,6 +10,9 @@
  * Retomavel: quadros ja existentes sao pulados (use --clean para recomecar).
  *
  * Uso: node render.mjs [--duration=24] [--seed=11] [--fps=30] [--limit=N] [--clean]
+ * Modo de episodio ("Incident Island"): node render.mjs --ep N [--out caminho.mp4]
+ * (N = 1..3; duracao fixa de 24 s, quadros em frames-epN/, video padrao
+ * out/incident-island-N.mp4). Sem --ep, o video de laco e o mesmo de sempre.
  */
 
 import fs from 'node:fs';
@@ -35,15 +38,32 @@ const OUT_H = 1920;
 
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const FRAMES_DIR = path.join(ROOT, 'frames');
-const OUT_FILE = path.join(ROOT, 'out', `${VIDEO_NAME}.mp4`);
+const EPISODE_COUNT = 3;
+const EPISODE_DURATION = 24; // igual a EPISODE_SECONDS de src/episodes.js
 
-const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
-const duration = Math.min(MAX_DURATION, Math.max(MIN_DURATION, Number(args.duration) || DEFAULT_DURATION));
+const args = parseArgs(process.argv.slice(2));
+const ep = Math.round(Number(args.ep) || 0);
+if (args.ep !== undefined && !(ep >= 1 && ep <= EPISODE_COUNT)) throw new Error(`--ep deve ser 1..${EPISODE_COUNT}`);
+const FRAMES_DIR = path.join(ROOT, ep ? `frames-ep${ep}` : 'frames');
+const OUT_FILE = typeof args.out === 'string' ? path.resolve(args.out) : path.join(ROOT, 'out', ep ? `incident-island-${ep}.mp4` : `${VIDEO_NAME}.mp4`);
+const duration = ep ? EPISODE_DURATION : Math.min(MAX_DURATION, Math.max(MIN_DURATION, Number(args.duration) || DEFAULT_DURATION));
 const fps = Number(args.fps) || DEFAULT_FPS;
 const seed = Number(args.seed) || DEFAULT_SEED;
 const total = Math.round(duration * fps);
 const limit = Number(args.limit) || total;
+
+/** Le `--chave=valor`, `--chave valor` e `--flag` (valor true). */
+function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    if (!argv[i].startsWith('--')) continue;
+    const [k, v] = argv[i].slice(2).split('=');
+    if (v !== undefined) out[k] = v;
+    else if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) out[k] = argv[++i];
+    else out[k] = true;
+  }
+  return out;
+}
 
 /** Carrega o Playwright local ou, na falta, o instalado globalmente (npm root -g). */
 function loadPlaywright() {
@@ -62,7 +82,7 @@ async function main() {
   const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: RENDER_W, height: RENDER_H } });
   page.on('pageerror', (e) => console.error('pageerror:', e.message));
-  await page.goto(`http://127.0.0.1:${port}/index.html?capture=1&duration=${duration}&seed=${seed}&fps=${fps}`);
+  await page.goto(`http://127.0.0.1:${port}/index.html?capture=1&duration=${duration}&seed=${seed}&fps=${fps}&ep=${ep}`);
   await page.waitForFunction(() => window.experimentReady === true, null, { timeout: 60000 });
   const started = Date.now();
   let done = 0;
