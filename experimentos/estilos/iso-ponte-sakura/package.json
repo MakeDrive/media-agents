@@ -1,0 +1,8 @@
+{
+  "name": "iso-ponte-sakura",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "render": "node render.mjs", "serve": "node serve.mjs" },
+  "dependencies": { "three": "0.160.0" }
+}
