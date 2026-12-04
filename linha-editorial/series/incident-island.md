@@ -11,6 +11,7 @@ Uma ilha flutuante vive de um **Núcleo** (cristal azul em uma torre no moinho/c
 - **Cuidador:** robô amarelo pequeno, caminha pela ilha.
 - **Nuvem de falha ("bug"):** nuvem roxo-escura com faíscas que chega no episódio 1.
 - Regra de continuidade: o último quadro de um episódio é o primeiro do seguinte (mesma pose, mesma luz, mesmo estado do Núcleo).
+- **Fechamento do ciclo (D-20261204-1549-s):** o escudo instalado no ep. 3 é absorvido pelo cristal no fim do episódio e o Núcleo volta do azul forte ao azul estável, para o último quadro do ep. 3 repetir o primeiro do ep. 1. Produção: modo de episódio do estilo (`node render.mjs --ep N`, ver README do estilo).
 
 ## Arco (cada episódio ≈ 24 s, 9:16, sem texto, sem fala)
 | Ep | Título interno | Estado do Núcleo | O que acontece |
