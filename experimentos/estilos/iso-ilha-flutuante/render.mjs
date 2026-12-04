@@ -28,6 +28,8 @@ const RENDER_W = 1080; // resolucao em que a pagina desenha (9:16, nativa); igua
 const RENDER_H = 1920;
 const SCALE_FLAGS = 'lanczos'; // so atua se RENDER for menor que a saida
 const CRF = 19; // degrades suaves comprimem bem: 19 fica perto de 9 MB em 24 s (limite 12 MB)
+// Episodios: chuva e raios custam bits; 21 deixa o ep. 2 (o mais pesado) perto de 10 MB (19 dava 13 MB).
+const EPISODE_CRF = 21;
 const DEFAULT_DURATION = 24;
 const DEFAULT_SEED = 11;
 const DEFAULT_FPS = 30;
@@ -103,7 +105,7 @@ async function main() {
 function encode() {
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(FRAMES_DIR, '%04d.png'),
     '-frames:v', String(total), '-vf', `scale=${OUT_W}:${OUT_H}:flags=${SCALE_FLAGS},format=yuv420p`,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(CRF), '-r', String(fps),
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(ep ? EPISODE_CRF : CRF), '-r', String(fps),
     '-movflags', '+faststart', '-an', OUT_FILE], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('ffmpeg falhou');
   console.log(`Video: ${OUT_FILE} (${(fs.statSync(OUT_FILE).size / 1e6).toFixed(1)} MB)`);

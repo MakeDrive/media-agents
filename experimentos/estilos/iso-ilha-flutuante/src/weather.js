@@ -242,10 +242,14 @@ function screenRibbon(points, width, d) {
   return geo;
 }
 
-/** Posicao horizontal (tela) de cada raio: alternam dos dois lados da ilha. */
-const BOLT_SX = [-3.4, 3.0, -1.8, 4.2, -4.4, 2.2, -2.9];
-const BOLT_TOP = 6.4;
-const BOLT_BOTTOM = -0.6;
+/**
+ * Posicao horizontal (tela) de cada raio: alternam dos dois lados, FORA da
+ * silhueta da ilha (atras dela o raio sumia); o ziguezague fica dentro da tela.
+ */
+const BOLT_SX = [-5.0, 4.9, -4.8, 5.2, -5.3, 4.7, -4.9];
+const BOLT_X_LIMIT = 5.7;
+const BOLT_TOP = 7.0;
+const BOLT_BOTTOM = -3.8;
 
 /** Raios pre-gerados (ziguezague deterministico); `update(flash, strike)`. */
 export function createLightning() {
@@ -257,10 +261,10 @@ export function createLightning() {
     const n = 11;
     for (let k = 0; k <= n; k++) {
       pts.push([x, BOLT_TOP + (BOLT_BOTTOM - BOLT_TOP) * (k / n)]);
-      x += (rng() - 0.5) * 0.9;
+      x = THREE.MathUtils.clamp(x + (rng() - 0.5) * 0.9, -BOLT_X_LIMIT, BOLT_X_LIMIT);
     }
-    const glow = new THREE.Mesh(screenRibbon(pts, 0.42, -7), new THREE.MeshBasicMaterial({ color: 0xa98cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const core = new THREE.Mesh(screenRibbon(pts, 0.11, -6.9), new THREE.MeshBasicMaterial({ color: 0xf6f0ff, transparent: true, depthWrite: false }));
+    const glow = new THREE.Mesh(screenRibbon(pts, 0.42, -7), new THREE.MeshBasicMaterial({ color: 0xa98cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const core = new THREE.Mesh(screenRibbon(pts, 0.11, -6.9), new THREE.MeshBasicMaterial({ color: 0xf6f0ff, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     const g = new THREE.Group();
     g.add(glow, core);
     g.visible = false;
