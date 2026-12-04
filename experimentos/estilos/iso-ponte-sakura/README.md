@@ -2,18 +2,20 @@
 
 Estilo E1 de `prompts-de-estilo/miniaturas-isometricas.md`: vídeo procedural curto (sem texto, sem
 áudio, sem assets de terceiros) em three.js. Um diorama em miniatura, com a base quadrada cortada
-(camadas de grama, terra e rocha com pedrinhas e cristais, sobre um plinto de madeira com borda
-clara), flutua entre nuvens pastel. Um rio cintilante atravessa a base. Uma ponte em arco leva o
-trilho do túnel do morro até a face cortada da frente. Há um chalé com chaminé soltando fumaça
-suave, cerejeiras com pétalas à deriva, uma estação, lanternas, vaga-lumes e um barquinho.
+(camadas de grama, terra, rocha e rocha funda com pedrinhas e cristais, sobre um plinto de madeira
+chanfrado com borda clara), flutua entre nuvens pastel. Um rio cintilante atravessa a base. Uma ponte
+em arco leva o trilho do túnel do morro até um para-choque ao lado da estação. Há um chalé com
+chaminé soltando um fio de fumaça suave, cerejeiras com pétalas que caem e pousam, lanternas,
+vaga-lumes na sombra e um barquinho com ondinhas.
 
 A câmera é **estática**: ortográfica, com ~35° de elevação e 45° de azimute. O movimento fica com
-o trem (3 passagens no laço), a fumaça, as pétalas, a água, as luzes quentes, os vaga-lumes, o
-barco e as nuvens.
+o trem (2 idas e voltas no laço: sai do túnel, freia até a estação, espera ~1 s e volta de ré), a
+fumaça, as pétalas, a água, as luzes quentes, os vaga-lumes, o barco e as nuvens.
 
 Laço perfeito: tudo é função periódica de `t/DURAÇÃO`, com número inteiro de ciclos (`cycles`/`ramp`
 de `src/loop.js`). O trem troca de passagem escondido dentro do túnel, e cada pétala nasce e some
-encolhendo, por isso a emenda não mostra salto.
+encolhendo, por isso a emenda não mostra salto. O trem nunca chega à face da frente, então nada é
+fatiado na borda.
 
 ## Como rodar
 
@@ -38,9 +40,12 @@ do código) e retomável: os quadros já gravados em `frames/` são pulados, e `
 
 ## Arquivos
 
-- `src/config.js`: duração, câmera, medidas da base, do rio, do trilho e do túnel, e a paleta.
+- `src/config.js`: duração, câmera, medidas da base, do rio, do trilho, do túnel, do morro, do chalé,
+  da estação e da ponte (as que mais de um módulo usa), e a paleta.
 - `src/terrain.js`: plinto, camadas do corte, água (shader periódico), morro e portal do túnel.
 - `src/props.js`: trilho, ponte, chalé, cerca, estação, lanternas, árvores e enfeites.
-- `src/motion.js`: trem (com recorte no túnel e na borda), fumaça, pétalas, vaga-lumes e barco.
+- `src/kit.js`: materiais, atalhos de malha, disco esfumado (canvas) e sombra de contato.
+- `src/motion.js`: trem em vaivém (recorte só no túnel), fumaça, pétalas (pouso pré-calculado),
+  vaga-lumes, barco e ondinhas.
 - `src/sky.js`: fundo em degradê com ruído (contra faixas no H.264) e nuvens.
 - `src/scene.js`: renderer, câmera, luzes e `renderAt(t)`.

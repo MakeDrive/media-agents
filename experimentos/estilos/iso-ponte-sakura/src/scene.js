@@ -56,7 +56,7 @@ export function createExperiment(canvas) {
   renderer.setSize(RENDER_W, RENDER_H, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.localClippingEnabled = true; // recorte do trem no tunel e na borda da frente
+  renderer.localClippingEnabled = true; // recorte do trem na boca do tunel
 
   const rng = makeRng(SEED);
   const scene = new THREE.Scene();

@@ -1,8 +1,9 @@
 /**
- * Terreno do diorama em corte: plinto de madeira com borda clara, camadas de
- * grama/terra/rocha nas duas margens, leito do rio, agua cintilante (shader
- * proprio, periodico no laco), pedrinhas e cristais nas faces cortadas e o
- * morro do fundo com o portal do tunel por onde o trem sai.
+ * Terreno do diorama em corte: plinto de madeira chanfrado com borda clara,
+ * camadas de grama/terra/rocha/rocha funda nas duas margens, leito do rio,
+ * agua cintilante (shader proprio, periodico no laco), pedrinhas e cristais
+ * nas faces cortadas (mais cristais no estrato fundo) e o morro do fundo com o
+ * portal do tunel por onde o trem sai, com sombra de contato na boca.
  *
  * Fluxo de dados: scene.js chama `createTerrain(rng)` uma vez e recebe
  * { group, water }; a cada quadro chama `updateWater(water, t)`, que so troca
@@ -11,15 +12,16 @@
  *
  * O portal tem um plano escuro logo a frente da face do morro; o trem e
  * recortado (plano de recorte em motion.js) exatamente nessa profundidade e
- * parece sair de dentro do tunel.
+ * parece sair de dentro do tunel. A forma do morro (HILL) vem de config.js
+ * porque motion.js tambem a usa como chao das petalas.
  */
 
 import * as THREE from 'three';
-import { BASE_BOTTOM, BASE_HALF, COLORS, GRASS_DEPTH, PLINTH, RIVER, SOIL_BOTTOM, TRACK_X, TUNNEL_Z, cycles } from './config.js';
-import { mat, mesh, pick, slab } from './kit.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { BASE_BOTTOM, BASE_HALF, COLORS, GRASS_DEPTH, HILL, PLINTH, RIVER, ROCK_BOTTOM, SOIL_BOTTOM, TRACK_X, TUNNEL_Z, cycles } from './config.js';
+import { contactShadow, mat, mesh, pick, slab } from './kit.js';
 
-/** Morro do tunel: meio cilindro deitado; o centro fica abaixo da grama. */
-const HILL = { radius: 1.75, centerY: -0.55 };
+const FACE_DETAILS = 64;
 
 const WATER_VERTEX = /* glsl */ `
   varying vec3 vPos;
@@ -49,9 +51,11 @@ const WATER_FRAGMENT = /* glsl */ `
       float w = sin(vPos.x * 3.1 - 2.0 * uPhase) + sin(vPos.x * 1.7 - vPos.z * 4.3 - 3.0 * uPhase)
               + 0.7 * sin(vPos.z * 6.0 + vPos.x * 2.2 + 4.0 * uPhase);
       c += 0.035 * w;
-      float s = sin(vPos.x * 21.0 - 5.0 * uPhase) * sin(vPos.z * 29.0 + 7.0 * uPhase)
-              * sin((vPos.x - vPos.z) * 13.0 - 9.0 * uPhase);
-      c = mix(c, vec3(1.0, 0.99, 0.96), smoothstep(0.62, 0.86, s) * 0.9);
+      // Brilhos maiores e esparsos que cintilam (so multiplos inteiros de uPhase: laco exato).
+      float s = sin(vPos.x * 7.0 - 3.0 * uPhase) * sin(vPos.z * 10.0 + 5.0 * uPhase)
+              * sin((vPos.x - vPos.z) * 4.5 - 7.0 * uPhase);
+      float twinkle = 0.55 + 0.45 * sin(vPos.x * 2.3 + vPos.z * 5.1 + 8.0 * uPhase);
+      c = mix(c, vec3(1.0, 0.99, 0.96), smoothstep(0.72, 0.9, s) * twinkle);
       float foam = smoothstep(0.88, 0.99, edge) * (0.65 + 0.35 * sin(vPos.x * 9.0 - 6.0 * uPhase));
       c = mix(c, vec3(0.97, 0.99, 1.0), foam * 0.7);
     } else {
@@ -64,20 +68,32 @@ const WATER_FRAGMENT = /* glsl */ `
   }
 `;
 
+/** Estratos de baixo, iguais sob as margens e sob o rio: rocha e rocha funda (com cristais). */
+function addDeepLayers(group, z0, z1) {
+  const H = BASE_HALF;
+  group.add(slab(-H, H, ROCK_BOTTOM, SOIL_BOTTOM, z0, z1, mat(COLORS.rock)));
+  group.add(slab(-H, H, BASE_BOTTOM, ROCK_BOTTOM, z0, z1, mat(COLORS.deepRock)));
+}
+
 /** Camadas grama/terra/rocha de um trecho de margem (corte em lajes). */
 function addBank(group, z0, z1) {
   const H = BASE_HALF;
   group.add(slab(-H, H, -GRASS_DEPTH, 0, z0, z1, mat(COLORS.grass)));
   group.add(slab(-H, H, SOIL_BOTTOM, -GRASS_DEPTH, z0, z1, mat(COLORS.soil)));
-  group.add(slab(-H, H, BASE_BOTTOM, SOIL_BOTTOM, z0, z1, mat(COLORS.rock)));
+  addDeepLayers(group, z0, z1);
 }
 
-/** Plinto de madeira com uma faixa clara (a "borda" do brinquedo). */
+/** Laje com arestas chanfradas (arredondamento leve de brinquedo torneado). */
+function roundedSlab(half, y0, y1, radius, material) {
+  const geo = new RoundedBoxGeometry(2 * half, y1 - y0, 2 * half, 2, radius);
+  return mesh(geo, material, 0, (y0 + y1) / 2, 0);
+}
+
+/** Plinto de madeira com uma faixa clara (a "borda" do brinquedo), ambos chanfrados. */
 function addPlinth(group) {
   const e = BASE_HALF + PLINTH.lip;
-  const y0 = BASE_BOTTOM - PLINTH.depth;
-  group.add(slab(-e, e, y0, BASE_BOTTOM, -e, e, mat(COLORS.plinth)));
-  group.add(slab(-e - 0.03, e + 0.03, BASE_BOTTOM - 0.05, BASE_BOTTOM + 0.04, -e - 0.03, e + 0.03, mat(COLORS.plinthTrim)));
+  group.add(roundedSlab(e, BASE_BOTTOM - PLINTH.depth, BASE_BOTTOM, PLINTH.bevel, mat(COLORS.plinth)));
+  group.add(roundedSlab(e + 0.03, BASE_BOTTOM - 0.05, BASE_BOTTOM + 0.04, 0.03, mat(COLORS.plinthTrim)));
 }
 
 /** Agua do rio: um bloco so, topo cintilante e laterais em degrade (visiveis no corte). */
@@ -96,18 +112,19 @@ function createWater() {
   return slab(-H, H, RIVER.bed, RIVER.surface, -RIVER.halfWidth, RIVER.halfWidth, material, { cast: false, receive: false });
 }
 
-/** Pedrinhas e cristais meio enterrados nas faces cortadas visiveis (+x e +z). */
+/** Pedrinhas e cristais meio enterrados nas faces cortadas visiveis (+x e +z); cristais so na rocha, mais no fundo. */
 function addFaceDetails(group, rng) {
   const geoPebble = new THREE.DodecahedronGeometry(1, 0);
   const geoCrystal = new THREE.OctahedronGeometry(1, 0);
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < FACE_DETAILS; i++) {
     const onX = i % 2 === 0;
     const along = -BASE_HALF + 0.3 + rng() * (2 * BASE_HALF - 0.6);
     let y = BASE_BOTTOM + 0.25 + rng() * (-0.45 - BASE_BOTTOM - 0.25);
     // Na face +x o bloco da agua ocupa |z| < halfWidth acima do leito: ali so abaixo dele.
     if (onX && Math.abs(along) < RIVER.halfWidth + 0.15) y = Math.min(y, RIVER.bed - 0.3);
-    const crystal = y < SOIL_BOTTOM && rng() < 0.3;
-    const r = crystal ? 0.09 + rng() * 0.07 : 0.05 + rng() * 0.09;
+    const crystalOdds = y < ROCK_BOTTOM ? 0.6 : y < SOIL_BOTTOM ? 0.25 : 0;
+    const crystal = rng() < crystalOdds;
+    const r = crystal ? (y < ROCK_BOTTOM ? 0.11 : 0.09) + rng() * 0.07 : 0.05 + rng() * 0.09;
     const material = crystal ? mat(COLORS.crystal, { emissive: COLORS.crystal, emissiveIntensity: 0.45 }) : mat(COLORS.pebble);
     const m = mesh(crystal ? geoCrystal : geoPebble, material, onX ? BASE_HALF : along, y, onX ? along : BASE_HALF, { cast: false });
     m.scale.set(r, r * (crystal ? 1.6 : 0.8), r);
@@ -153,6 +170,8 @@ function addHill(group, rng) {
   group.add(mesh(portal, mat(COLORS.stone), TRACK_X, 0, TUNNEL_Z));
   const dark = new THREE.ShapeGeometry(openingShape(0.48, straight), 16);
   group.add(mesh(dark, new THREE.MeshBasicMaterial({ color: COLORS.tunnelDark }), TRACK_X, 0, TUNNEL_Z + 0.01, { cast: false, receive: false }));
+  // Sombra de contato na boca do tunel: assenta o portal no chao (acima do lastro, abaixo dos dormentes).
+  group.add(contactShadow(COLORS.contactShadow, TRACK_X, 0.016, TUNNEL_Z + 0.3, 1.9, 0.8, 0.4));
   // Moitas no lombo do morro (fora do eixo do trilho para nao parecerem sobre o tunel).
   const bush = new THREE.IcosahedronGeometry(1, 0);
   for (let i = 0; i < 7; i++) {
@@ -176,7 +195,7 @@ export function createTerrain(rng) {
   const rw = RIVER.halfWidth;
   group.add(slab(-H, H, RIVER.bed - 0.18, RIVER.bed, -rw, rw, mat(COLORS.sand)));
   group.add(slab(-H, H, SOIL_BOTTOM, RIVER.bed - 0.18, -rw, rw, mat(COLORS.soil)));
-  group.add(slab(-H, H, BASE_BOTTOM, SOIL_BOTTOM, -rw, rw, mat(COLORS.rock)));
+  addDeepLayers(group, -rw, rw);
   const water = createWater();
   group.add(water);
   addFaceDetails(group, rng);

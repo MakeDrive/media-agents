@@ -1,28 +1,29 @@
 /**
- * Pecas fixas do diorama: trilho (dormentes, trilhos, lastro), ponte em arco
- * com guarda-corpo, chale com chamine e janelas acesas, cerca, plataforma da
- * estacao, lanternas de pedra, cerejeiras, arvores redondas, pedras da margem,
- * flores e tapetes de petalas no chao.
+ * Pecas fixas do diorama: trilho (dormentes, trilhos, lastro e para-choque no
+ * fim, ao lado da estacao), ponte em arco com guarda-corpo, chale com chamine,
+ * janelas acesas e sombra de contato, cerca, plataforma da estacao, lanternas
+ * de pedra, cerejeiras, arvores redondas, pedras da margem, flores e tapetes
+ * de petalas no chao. Medidas compartilhadas (CHALET, STATION, BRIDGE_HALF)
+ * vem de config.js, porque motion.js as usa como chao das petalas.
  *
  * Fluxo de dados: scene.js chama `createProps(rng)` uma vez e recebe
  * { group, chimneyTop, glowMaterials }. `chimneyTop` (Vector3) e a origem da
  * fumaca em motion.js; `glowMaterials` sao os materiais de luz quente (janelas
- * e lanternas) cujo brilho `updateProps(props, t)` faz pulsar com ciclos
- * inteiros do laco. Nada aqui se move: so o brilho muda.
+ * e lanternas) cujo brilho `updateProps(props, t)` faz pulsar (respiracao
+ * visivel de dia) com ciclos inteiros do laco. Nada aqui se move: so o brilho muda.
  *
  * Zonas livres (trilho em x = TRACK_X, rio em |z| < RIVER.halfWidth, chale,
  * morro) sao respeitadas pela dispersao de flores e pedras em `isFree`.
  */
 
 import * as THREE from 'three';
-import { BASE_HALF, COLORS, RIVER, TRACK_X, TUNNEL_Z, cycles } from './config.js';
-import { box, mat, mesh, pick, slab } from './kit.js';
+import { BASE_HALF, BRIDGE_HALF, CHALET, COLORS, RIVER, STATION, TRACK_X, TUNNEL_Z, cycles } from './config.js';
+import { box, contactShadow, mat, mesh, pick, slab } from './kit.js';
 
-const BRIDGE_HALF = RIVER.halfWidth + 0.35;
-const CHALET = { x: 2.35, z: -3.0, w: 1.7, h: 1.0, d: 1.3 };
+/** Fim do trilho (para-choque) um pouco antes da face cortada: o trem para ao lado da estacao. */
+const TRACK_END = BASE_HALF - 0.22;
 const CHERRY_SPOTS = [[0.45, -2.15, 1.05], [-3.6, -2.05, 1.0], [3.7, 2.35, 1.1], [-3.75, 3.45, 0.95], [1.35, 3.95, 0.9]];
 const ROUND_TREES = [[4.25, -4.3, 0.9], [0.75, -4.35, 0.75], [-4.3, -4.35, 0.8], [4.3, 4.3, 0.7]];
-const STATION = { x0: TRACK_X - 0.98, x1: TRACK_X - 0.5, z0: 2.1, z1: 3.9 };
 
 /** Ponto livre para enfeites (fora do trilho, do rio, do chale, do morro e da estacao). */
 function isFree(x, z) {
@@ -34,15 +35,18 @@ function isFree(x, z) {
   return Math.abs(x) < BASE_HALF - 0.2 && Math.abs(z) < BASE_HALF - 0.2;
 }
 
-/** Trilho do portal do tunel ate a face cortada da frente; lastro so fora da ponte. */
+/** Trilho do portal do tunel ate o para-choque; lastro so fora da ponte. */
 function addTrack(group) {
   const z0 = TUNNEL_Z + 0.02;
   const sleeperGeo = new THREE.BoxGeometry(0.62, 0.05, 0.11);
-  for (let z = z0 + 0.12; z < BASE_HALF - 0.05; z += 0.27) group.add(mesh(sleeperGeo, mat(COLORS.sleeper), TRACK_X, 0.025, z));
-  for (const dx of [-0.17, 0.17]) group.add(slab(TRACK_X + dx - 0.025, TRACK_X + dx + 0.025, 0.05, 0.1, z0, BASE_HALF, mat(COLORS.rail)));
-  for (const [a, b] of [[z0, -BRIDGE_HALF], [BRIDGE_HALF, BASE_HALF]]) {
+  for (let z = z0 + 0.12; z < TRACK_END; z += 0.27) group.add(mesh(sleeperGeo, mat(COLORS.sleeper), TRACK_X, 0.025, z));
+  for (const dx of [-0.17, 0.17]) group.add(slab(TRACK_X + dx - 0.025, TRACK_X + dx + 0.025, 0.05, 0.1, z0, TRACK_END, mat(COLORS.rail)));
+  for (const [a, b] of [[z0, -BRIDGE_HALF], [BRIDGE_HALF, TRACK_END + 0.12]]) {
     group.add(slab(TRACK_X - 0.4, TRACK_X + 0.4, -0.02, 0.012, a, b, mat(COLORS.ballast), { cast: false }));
   }
+  // Para-choque: dois postes e uma travessa coral no fim da linha.
+  for (const dx of [-0.17, 0.17]) group.add(box(0.07, 0.26, 0.07, mat(COLORS.wood), TRACK_X + dx, 0.13, TRACK_END - 0.02));
+  group.add(box(0.5, 0.1, 0.08, mat(COLORS.bridge), TRACK_X, 0.26, TRACK_END - 0.06));
 }
 
 /** Ponte em arco (perfil extrudado) com tabuleiro e guarda-corpo. */
@@ -90,10 +94,12 @@ function addChalet(group, glowMaterials) {
   const { x, z, w, h, d } = CHALET;
   const chalet = new THREE.Group();
   chalet.position.set(x, 0, z);
+  // Sombra de contato: assenta o chale na grama mesmo onde o sol nao projeta sombra.
+  chalet.add(contactShadow(COLORS.contactShadow, 0.05, 0.008, 0.05, w + 0.9, d + 0.8, 0.38));
   chalet.add(box(w + 0.08, 0.14, d + 0.08, mat(COLORS.stone), 0, 0.07, 0));
   chalet.add(box(w, h, d, mat(COLORS.wall), 0, 0.14 + h / 2, 0));
-  const roofY = 0.14 + h;
-  chalet.add(mesh(roofGeometry(w + 0.36, 0.78, d + 0.3), mat(COLORS.roof), 0, roofY, 0));
+  const roofY = CHALET.plinth + h;
+  chalet.add(mesh(roofGeometry(w + CHALET.roofOverW, CHALET.roofH, d + CHALET.roofOverD), mat(COLORS.roof), 0, roofY, 0));
   chalet.add(box(w + 0.4, 0.06, d + 0.34, mat(COLORS.wood), 0, roofY - 0.02, 0));
   // Chamine: atravessa a agua do telhado do lado +x.
   chalet.add(box(0.26, 0.9, 0.26, mat(COLORS.chimney), 0.42, roofY + 0.45, -0.2));
@@ -168,7 +174,7 @@ function roundTree(rng, scale) {
 /** Plataforma da estacao com cobertura, banco e poste de luz. */
 function addStation(group, glowMaterials) {
   const { x0, x1, z0, z1 } = STATION;
-  group.add(slab(x0, x1, 0, 0.16, z0, z1, mat(COLORS.stone)));
+  group.add(slab(x0, x1, 0, STATION.height, z0, z1, mat(COLORS.stone)));
   group.add(slab(x1 - 0.05, x1, 0.16, 0.18, z0, z1, mat(COLORS.railing)));
   const xm = (x0 + x1) / 2 - 0.08;
   for (const z of [z0 + 0.3, z1 - 0.3]) group.add(box(0.06, 0.75, 0.06, mat(COLORS.wood), xm - 0.1, 0.16 + 0.375, z));
@@ -245,6 +251,7 @@ export function createProps(rng) {
 /** Pulso suave das luzes quentes (ciclos inteiros: igual no inicio e no fim do laco). */
 export function updateProps(props, t) {
   props.glowMaterials.forEach((m, i) => {
-    m.emissiveIntensity = 0.9 + 0.12 * Math.sin(cycles(t, 6 + i) + i * 1.7);
+    // Respiracao lenta e visivel de dia (antes 0,12 de amplitude se perdia na luz do sol).
+    m.emissiveIntensity = 0.95 + 0.3 * Math.sin(cycles(t, 3 + i) + i * 1.7);
   });
 }

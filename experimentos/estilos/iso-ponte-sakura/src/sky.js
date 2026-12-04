@@ -1,7 +1,7 @@
 /**
  * Fundo e nuvens: degrade pastel (lilas -> rosa -> pessego) com halo quente
  * atras do diorama, desenhado num canvas com ruido leve (evita faixas no
- * H.264), e nuvens fofas de esferas que boiam acima e abaixo da base, dando a
+ * H.264), e nuvens fofas de esferas que boiam acima e (menores) abaixo da base, dando a
  * sensacao de miniatura flutuando num ceu magico.
  *
  * Fluxo de dados: scene.js chama `createBackdrop(rng)` (textura usada como
@@ -17,7 +17,8 @@ import { COLORS, RENDER_H, RENDER_W, cycles } from './config.js';
 /** Nuvens em coordenadas de tela (unidades de mundo a partir do alvo): x, y, profundidade, tamanho. */
 const CLOUD_SPOTS = [
   [-5.4, 10.2, -14, 1.15], [4.9, 11.6, -14, 1.3], [0.6, 8.2, -16, 0.75], [-2.6, 12.9, -16, 0.8], [6.2, 7.9, -16, 0.6],
-  [-5.0, -9.4, -12, 1.3], [4.6, -10.6, 6, 1.4], [0.2, -12.4, -10, 1.15], [-6.6, -12.0, 4, 0.9], [6.8, -8.2, -12, 0.75],
+  // Embaixo so tres nuvens menores: o olho fica no diorama, nao num tapete de nuvens.
+  [-4.6, -10.6, -12, 0.85], [4.5, -11.6, 6, 0.95], [6.6, -8.9, -12, 0.55],
 ];
 
 export function createBackdrop(rng) {

@@ -13,8 +13,13 @@
  *
  * Coordenadas do mundo: y para cima; a base ocupa x,z em [-BASE_HALF, BASE_HALF]
  * com o topo da grama em y=0. O rio corre ao longo de x (|z| < RIVER.halfWidth);
- * o trilho corre ao longo de z em x = TRACK_X, sai do tunel do morro (fundo)
- * e atravessa o rio pela ponte ate a face cortada da frente (z = BASE_HALF).
+ * o trilho corre ao longo de z em x = TRACK_X, sai do tunel do morro (fundo),
+ * atravessa o rio pela ponte e termina num para-choque antes da face cortada da
+ * frente (z = BASE_HALF), ao lado da estacao. O trem vai e volta (nunca sai da base).
+ *
+ * As medidas das pecas fixas que mais de um modulo precisa conhecer (morro,
+ * chale, estacao, ponte) moram aqui: terrain.js/props.js as constroem e
+ * motion.js as usa como "chao" onde as petalas pousam (DRY: uma fonte so).
  */
 
 import { loopClock, makeRng, numParam } from './loop.js';
@@ -37,22 +42,33 @@ export const RENDER_H = 1920;
  * mede ~14,1); `target` desloca o enquadramento para o diorama ficar um pouco
  * abaixo do centro, com ceu em cima e nuvens embaixo.
  */
-export const CAMERA = { elevationDeg: 35, azimuthDeg: 45, viewWidth: 15.6, target: [0, -0.9, 0], distance: 40 };
+// viewWidth: a diagonal do plinto (com friso) mede ~14,8; 15,0 enquadra a base inteira sem cortar quina.
+export const CAMERA = { elevationDeg: 35, azimuthDeg: 45, viewWidth: 15.0, target: [0, -1.55, 0], distance: 40 };
 
-/** Base do diorama em corte: grama, terra, rocha e plinto de madeira com borda. */
+/** Base do diorama em corte: grama, terra, rocha, rocha funda com cristais e plinto de madeira com borda. */
 export const BASE_HALF = 5;
 export const GRASS_DEPTH = 0.22;
-export const SOIL_BOTTOM = -1.9;
-export const BASE_BOTTOM = -3.4;
-export const PLINTH = { depth: 0.34, lip: 0.2 };
+export const SOIL_BOTTOM = -1.7;
+export const ROCK_BOTTOM = -3.2;
+export const BASE_BOTTOM = -4.6;
+export const PLINTH = { depth: 0.34, lip: 0.2, bevel: 0.06 };
 
 /** Rio que atravessa a base ao longo de x. */
 export const RIVER = { halfWidth: 1.0, surface: -0.42, bed: -1.25 };
 
-/** Trilho ao longo de z, tunel no morro do fundo e numero de passagens do trem no laco. */
+/** Trilho ao longo de z, tunel no morro do fundo e numero de idas e voltas do trem no laco (12 s cada). */
 export const TRACK_X = -1.5;
 export const TUNNEL_Z = -3.6;
-export const TRAIN_PASSES = 3;
+export const TRAIN_PASSES = 2;
+
+/** Morro do tunel: meio cilindro deitado ao longo de z em x = TRACK_X; o centro fica abaixo da grama. */
+export const HILL = { radius: 1.75, centerY: -0.55 };
+/** Chale (caixa w x h x d sobre base de pedra de 0,14) e telhado em prisma com beiral. */
+export const CHALET = { x: 2.35, z: -3.0, w: 1.7, h: 1.0, d: 1.3, plinth: 0.14, roofH: 0.78, roofOverW: 0.36, roofOverD: 0.3 };
+/** Plataforma da estacao (a esquerda do trilho, na margem da frente). */
+export const STATION = { x0: TRACK_X - 0.98, x1: TRACK_X - 0.5, z0: 2.1, z1: 3.9, height: 0.16 };
+/** Meio comprimento da ponte ao longo de z (passa um pouco das margens do rio). */
+export const BRIDGE_HALF = RIVER.halfWidth + 0.35;
 
 /** Paleta pastel quente (cores de tela em sRGB). */
 export const COLORS = {
@@ -60,6 +76,7 @@ export const COLORS = {
   grassDark: '#93c784',
   soil: '#dba882',
   rock: '#bfa6bb',
+  deepRock: '#a690b0',
   sand: '#f1dcb8',
   plinth: '#9a7465',
   plinthTrim: '#f4e2cc',
@@ -81,7 +98,8 @@ export const COLORS = {
   stone: '#ddd3dc',
   tunnelDark: '#4b3a52',
   flowers: ['#fff6c9', '#ffffff', '#d9c6ff', '#ffd0a8'],
-  smoke: '#f8f2f2',
+  smoke: '#dbcfdb', // um tom abaixo do ceu pastel: fumaca clara que ainda le contra o fundo
+  contactShadow: '#5d4a63',
   petal: '#f8c2d3',
   cloud: '#fff7f5',
   firefly: '#fff2b0',
