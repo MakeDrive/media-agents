@@ -54,9 +54,14 @@ export const FOG_FAR = 46;
 export const FOG_KNEE_FRACTION = 0.7;
 export const FOG_FAR_BOOST = 1.5;
 
-/** Niveis por canal na posterizacao (paleta limitada) e forca do dithering. */
+/**
+ * Niveis por canal na posterizacao (paleta limitada) e forca do dithering.
+ * v3: forca 0.6 (era 1.0). Com 1.0 todo pixel alternava entre dois niveis (trama em
+ * toda area lisa, cara para o H.264); com 0.6 a area perto de um nivel fica chapada e
+ * a trama aparece so nos degrades (transicao entre faixas), o visual classico.
+ */
 export const PALETTE_LEVELS = 7;
-export const DITHER_STRENGTH = 1.0;
+export const DITHER_STRENGTH = 0.6;
 /** Lado da matriz de Bayer do ponteado (2 ou 4); ver aesthetic.js. */
 export const DITHER_MATRIX_SIZE = 2;
 /** Grade do vertex snapping, como fracao da resolucao interna (menor = mais tremido). */

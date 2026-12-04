@@ -26,12 +26,13 @@ export function mesh(geo, mat, x = 0, y = 0, z = 0) {
  * Ilha flutuante: disco de topo + cone de rocha invertido + pedregulhos soltos.
  * `glow` (v2) da a rocha um brilho proprio (lava/cristais refletidos nas encostas);
  * o material fica em g.userData.rockMat para o mundo dosar o brilho pela noite.
+ * `fog: false` (v3) para ilhas escuras que a nevoa desbotaria num cinza claro.
  */
-export function island(M, { top, topTex = 'grass', rock = 0x6b5a4e, r = ISLAND_RADIUS, repeat = 3, topMat = null, glow = 0x000000 }) {
+export function island(M, { top, topTex = 'grass', rock = 0x6b5a4e, r = ISLAND_RADIUS, repeat = 3, topMat = null, glow = 0x000000, fog = true }) {
   const g = new THREE.Group();
-  const rockMat = M.lambert(rock, 'rock', { repeat: 2, emissive: glow });
+  const rockMat = M.lambert(rock, 'rock', { repeat: 2, emissive: glow, fog });
   g.userData.rockMat = rockMat;
-  const topMaterial = topMat || M.lambert(top, topTex, { repeat });
+  const topMaterial = topMat || M.lambert(top, topTex, { repeat, fog });
   g.add(mesh(new THREE.CylinderGeometry(r, r * 0.95, 0.7, 10), [rockMat, topMaterial, rockMat]));
   g.add(mesh(new THREE.ConeGeometry(r * 0.95, 3.4, 10).rotateX(Math.PI), rockMat, 0, -0.35 - 1.7, 0));
   g.add(mesh(new THREE.ConeGeometry(r * 0.5, 2.4, 7).rotateX(Math.PI), rockMat, 0.9, -3.5, -0.6));
@@ -101,7 +102,8 @@ export function cactus(M, scale = 1) {
 
 /** Cristal facetado (octaedro esticado) com brilho proprio animavel (emissiveIntensity). */
 export function crystal(M, color, { h = 1.2, w = 0.35 } = {}) {
-  const mat = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.6, flatShading: true });
+  // v3: fog:false, a nevoa nao lava o brilho proprio do cristal (cor saturada de longe).
+  const mat = new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.6, flatShading: true, fog: false });
   const m = mesh(new THREE.OctahedronGeometry(1, 0).scale(w, h, w), mat, 0, h, 0);
   const g = new THREE.Group();
   g.add(m);
@@ -136,23 +138,26 @@ export function critter(M, { body = 0xd87a30, belly = 0xffffff, cx = 0, cz = 0, 
   return g;
 }
 
-/** Nuvem baixa poligonal: tres blocos achatados. */
+/** Nuvem poligonal: tres blocos achatados. Sem nevoa: fica no ceu distante (v3). */
 export function cloud(M, s = 1) {
   const g = new THREE.Group();
-  const mat = M.lambert(0xffffff, 'snow', { emissive: 0x6c7080 });
+  const mat = M.lambert(0xffffff, 'snow', { emissive: 0x6c7080, fog: false });
   g.add(mesh(new THREE.IcosahedronGeometry(1.1 * s, 0).scale(1.5, 0.55, 1), mat));
   g.add(mesh(new THREE.IcosahedronGeometry(0.8 * s, 0).scale(1.4, 0.6, 1), mat, 1.4 * s, -0.1, 0.2));
   g.add(mesh(new THREE.IcosahedronGeometry(0.7 * s, 0).scale(1.3, 0.6, 1), mat, -1.3 * s, -0.12, -0.2));
   return g;
 }
 
-/** Particulas quadradas que caem/sobem em rampa periodica (neve, brasas, faiscas). */
-export function particles(rng, { count, color, size, box, dir = -1, cyclesPerLoop = 2, spread = 0 }) {
+/**
+ * Particulas quadradas que caem/sobem em rampa periodica (neve, brasas, faiscas).
+ * `fog: false` para particulas que emitem luz (brasas, faiscas, vagalumes).
+ */
+export function particles(rng, { count, color, size, box, dir = -1, cyclesPerLoop = 2, spread = 0, fog = true }) {
   const seeds = Array.from({ length: count }, () => [rng(), rng(), rng()]);
   const pos = new Float32Array(count * 3);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ color, size, transparent: true });
+  const mat = new THREE.PointsMaterial({ color, size, transparent: true, fog });
   const pts = new THREE.Points(geo, mat);
   pts.frustumCulled = false;
   pts.userData.update = (t) => {
@@ -169,30 +174,38 @@ export function particles(rng, { count, color, size, box, dir = -1, cyclesPerLoo
   return pts;
 }
 
-/** Tons da fumaca (fracoes do brilho da cor base): 3 cinzas chapados, sem transparencia. */
-const SMOKE_TONES = [1.0, 0.8, 0.62];
+/** Tons da fumaca (fracoes do brilho da cor base), de baixo para cima: clareia ao subir. */
+const SMOKE_TONES = [0.62, 0.8, 1.0];
+/** Giro fixo de cada bloco (rad, +-30 graus) e deriva lateral do vento no topo (unidades). */
+const SMOKE_MAX_TILT = Math.PI / 6;
+const SMOKE_WIND = 0.55;
+/** Fracao final da subida em que o bloco encolhe ate sumir (sem alpha). */
+const SMOKE_FADE = 0.14;
 
 /**
- * Coluna de fumaca 32 bits (v2): sprites quadrados OPACOS em 3 tons de cinza que
- * sobem, crescem e encolhem ate sumir (sem alpha nem blending suave; a v1 usava
- * esferas translucidas que pareciam modernas). Ciclo inteiro no loop (I-MW-01).
+ * Coluna de fumaca 32 bits: sprites quadrados OPACOS (sem alpha nem blending suave).
+ * v3: cada bloco tem giro proprio (+-30 graus), cresce com a altura, deriva com o
+ * vento e clareia ao subir (3 tons em degraus); encolhe so no fim para sumir.
+ * Ciclo inteiro no loop (I-MW-01).
  */
 export function smoke({ color = 0xcfcfcf, count = 8, rise = 2.2, size = 0.3, cyclesPerLoop = 3 } = {}) {
   const g = new THREE.Group();
   const base = new THREE.Color(color);
+  const tones = SMOKE_TONES.map((k) => base.clone().multiplyScalar(k));
   const puffs = Array.from({ length: count }, (_, i) => {
-    const mat = new THREE.SpriteMaterial({ color: base.clone().multiplyScalar(SMOKE_TONES[i % SMOKE_TONES.length]), fog: true });
+    const mat = new THREE.SpriteMaterial({ color: tones[0], fog: true });
     const sprite = new THREE.Sprite(mat);
+    // Giro deterministico por bloco (sequencia de Weyl), em +-SMOKE_MAX_TILT.
+    mat.rotation = (((i * 0.618034) % 1) * 2 - 1) * SMOKE_MAX_TILT;
     g.add(sprite);
     return { sprite, mat, i };
   });
   g.userData.update = (t) => puffs.forEach(({ sprite, mat, i }) => {
     const f = ramp(t, cyclesPerLoop, i / count);
-    sprite.position.set(Math.sin(f * 5 + i) * 0.18 * f, f * rise, 0);
-    // Nasce pequeno, cresce e encolhe ate zero no topo: some sem fade de transparencia.
-    const envelope = Math.min(1, f * 5) * Math.min(1, (1 - f) * 3);
-    sprite.scale.setScalar(size * (1 + 2.2 * f) * envelope);
-    mat.rotation = Math.round(f * 4) * (Math.PI / 8); // gira em degraus, como sprite de 32 bits
+    sprite.position.set(SMOKE_WIND * f * f + Math.sin(f * 5 + i) * 0.08, f * rise, 0);
+    const envelope = Math.min(1, f * 6) * Math.min(1, (1 - f) / SMOKE_FADE);
+    sprite.scale.setScalar(size * (0.7 + 2.0 * f) * envelope);
+    mat.color.copy(tones[Math.min(tones.length - 1, Math.floor(f * tones.length))]);
   });
   return g;
 }

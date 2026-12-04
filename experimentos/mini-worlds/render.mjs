@@ -30,7 +30,7 @@ const OUT_H = 1920;
 const INTERNAL_W = 270;
 const INTERNAL_H = 480;
 /** Qualidade H.264: crf mais baixo + tune grain preservam o ponteado (I-MW-04: mp4 < 15 MB). */
-const CRF = Number(process.env.MW_CRF) || 31;
+const CRF = Number(process.env.MW_CRF) || 32;
 const MAX_MB = 15;
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));

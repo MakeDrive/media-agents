@@ -27,6 +27,13 @@ const CAMERA_DISTANCE_SWING = 1.0;
 /** Distancia (em trechos) do centro do mundo ate onde ele conta inteiro / nada "em cena". */
 const FOCUS_FULL = 0.4;
 const FOCUS_NONE = 0.5;
+/**
+ * Faixa da "presenca" (v3): 1 enquanto o mundo esta em cena OU e o destino/origem da
+ * travessia (d <= 0.5) e 0 quando e so vizinho de fundo (d >= 1). scene.js usa para
+ * recuar as ilhas de fundo sem mexer na que entra durante a travessia.
+ */
+const PRESENCE_FULL = 0.5;
+const PRESENCE_NONE = 0.75;
 
 /** Angulo do mundo i no anel; usado tambem por scene.js para posiciona-lo. */
 export function worldAngle(i) {
@@ -48,12 +55,21 @@ function segmentProgress(f) {
   return DWELL_DRIFT * f + (1 - DWELL_DRIFT) * smootherstep((f - 0.5) / width + 0.5);
 }
 
-/** Quanto o mundo i esta em cena no instante u (1 = estadia, 0 = travessia/longe). */
-export function worldFocus(u, i) {
+/** Distancia circular (em trechos) entre o instante u e o centro do mundo i. */
+function worldDistance(u, i) {
   const x = u * WORLD_COUNT;
   const half = WORLD_COUNT / 2;
-  const d = Math.abs(((((x - i + half) % WORLD_COUNT) + WORLD_COUNT) % WORLD_COUNT) - half);
-  return 1 - smooth(FOCUS_FULL, FOCUS_NONE, d);
+  return Math.abs(((((x - i + half) % WORLD_COUNT) + WORLD_COUNT) % WORLD_COUNT) - half);
+}
+
+/** Quanto o mundo i esta em cena no instante u (1 = estadia, 0 = travessia/longe). */
+export function worldFocus(u, i) {
+  return 1 - smooth(FOCUS_FULL, FOCUS_NONE, worldDistance(u, i));
+}
+
+/** Presenca do mundo i (1 = em cena ou na travessia de/para ele, 0 = so fundo). */
+export function worldPresence(u, i) {
+  return 1 - smooth(PRESENCE_FULL, PRESENCE_NONE, worldDistance(u, i));
 }
 
 /** Distancia maxima da camera ate o centro de uma ilha (lado oposto do anel). */

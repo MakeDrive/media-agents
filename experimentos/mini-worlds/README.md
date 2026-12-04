@@ -23,7 +23,7 @@ quadros já gravados em `frames/` são pulados. Use `--clean` para recomeçar.
 - Duração: `node render.mjs --duration=24` (6 a 29,5 s; o vídeo nunca passa de 30 s).
 - Seed (posição de árvores, cristais etc.): `node render.mjs --seed=3`.
 - Taxa de quadros: `--fps=30`. Teste rápido: `--limit=60` (não monta o vídeo).
-- Qualidade do H.264: `MW_CRF=26 node render.mjs` (padrão 31, com `-tune grain`); o render falha se o mp4 passar de 15 MB.
+- Qualidade do H.264: `MW_CRF=26 node render.mjs` (padrão 32, com `-tune grain`); o render falha se o mp4 passar de 15 MB.
 - Ao vivo, os mesmos valores vão na URL: `?duration=24&seed=3`.
 
 Valores padrão e constantes (resolução interna 270x480, paleta, vertex snapping, anel, névoa) ficam em `src/config.js`.
@@ -54,3 +54,25 @@ Correções do diagnóstico da rodada 0 (`rodadas/mini-worlds.md`), cada uma na 
 - **Cristal flutuante:** mais baixo, dentro do raio da ilha e visível só com a caverna em cena.
 - **Névoa:** além de 70% da distância até a ilha mais longe, a névoa fica 1,5x mais densa (patch no
   chunk de fog), separando a ilha ativa do fundo.
+
+## O que mudou na v3
+
+Rodada 2 do refino, de novo na causa:
+
+- **Ilhas de fundo:** com o anel menor, as vizinhas lotavam as laterais. Agora quem não está em cena nem
+  na travessia (`worldPresence`, em `src/camera.js`) se afasta 25% do raio para fora do anel, encolhe
+  para 0,82 e sobe/desce alternado (±15% da altura). A ilha que entra na travessia fica com tamanho cheio,
+  e o vulcão sai da borda durante a caverna.
+- **Lava rosada:** a lava já ignorava a névoa; o rosa vinha do piscar por HSL com luminosidade até 0,63.
+  Agora ela oscila entre laranja e amarelo. Cristais, brasas, faíscas e vagalumes também ficaram sem névoa.
+- **Compressão:** ponteado com força 0,6 (era 1,0): área lisa fica chapada e a trama aparece só nos
+  degradês. crf 32 com `-tune grain` dá 12,9 MB.
+- **Facho do farol:** era uma caixa fina que, de lado, virava barra. Agora é um leque de 3 troncos de
+  cone abertos que esmaecem com o comprimento e só aparece com o vilarejo em cena.
+- **Sol:** entra e sai da névoa com smoothstep de 3,2 s nas pontas da janela (emerge entre ~0,7 e ~1,8 s).
+  O farol foi para a esquerda, longe do sol que se põe à direita.
+- **Gaivotas:** silhuetas escuras circulando do lado esquerdo, fora da faixa do sol.
+- **Nuvens:** só distantes e altas, 2 voltas por loop no sentido contrário da câmera; nenhuma perto da
+  câmera, então nada fica cortado nos cantos. Pedras soltas nos vãos enchem o terço de baixo na travessia.
+- **Fumaça:** cada bloco tem giro próprio (±30°), cresce com a altura, deriva com o vento e clareia ao subir.
+- **Caverna ao fundo:** ilha e domo sem névoa (a névoa a desbotava num "disco" cinza claro).

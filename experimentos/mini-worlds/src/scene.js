@@ -26,18 +26,35 @@ import {
 import { makeRng, cycles } from './rng.js';
 import { createMaterials, createPresenter } from './aesthetic.js';
 import { createSky, skyAt } from './sky.js';
-import { placeCamera, worldAngle, worldFocus, MAX_ISLAND_DISTANCE } from './camera.js';
+import { placeCamera, worldAngle, worldFocus, worldPresence, MAX_ISLAND_DISTANCE } from './camera.js';
 import { buildWorlds } from './worlds.js';
-import { cloud } from './props.js';
+import { cloud, mesh } from './props.js';
 
 /** Direcao da luz-chave nos eixos da camera: [direita, cima, para tras]. */
 const KEY_LIGHT_AXES = [0.55, 0.9, 0.6];
-/** Nuvens distantes (anel externo, orbitam 1 volta no loop). */
-const OUTER_CLOUDS = 9;
-/** Folga vertical das nuvens do anel acima do ponto mais alto das ilhas (item 8: >= 1). */
-const CLOUD_CLEARANCE = 2.6;
-/** Balanco angular (rad) das nuvens do anel em torno do ponto entre duas ilhas. */
-const CLOUD_SWAY = 0.05;
+/**
+ * Nuvens (v3): so no anel distante, numa faixa alta do ceu; orbitam ao contrario da
+ * camera (CLOUD_LAPS voltas no loop), entao nunca ficam perto da camera (nada de nuvem grande
+ * cortada nos cantos) e passam rapido (2 voltas no loop) por tras do sol/lua (< 1 s).
+ */
+const CLOUD_COUNT = 11;
+const CLOUD_LAPS = 2;
+const CLOUD_RADIUS = [38, 48];
+const CLOUD_Y = [ISLAND_PEAK_Y + 5, ISLAND_PEAK_Y + 11];
+/**
+ * Ilhas de fundo (v3, item 1): quem nao esta em cena nem na travessia recua para fora
+ * do anel (fracao do raio), encolhe e sobe/desce alternado (fracao da altura da ilha),
+ * liberando as laterais do quadro. A ilha que entra na travessia tem presenca 1.
+ */
+const BACKDROP_PUSH = 0.25;
+const BACKDROP_SCALE = 0.82;
+const BACKDROP_LIFT = 0.15;
+const ISLAND_HEIGHT = 5.5;
+/** Pedras soltas nos vaos entre ilhas, baixas: enchem o terco de baixo na travessia (item 8). */
+const GAP_ROCKS_PER_GAP = 2;
+const GAP_ROCK_Y = [-4.6, -3.2];
+const GAP_ROCK_JITTER = 0.08;
+const GAP_ROCK_RADIAL = [0.8, 2.4];
 
 /**
  * Reforca a nevoa alem do joelho: profundidade efetiva cresce FOG_FAR_BOOST vezes
@@ -54,29 +71,42 @@ function installFogKnee() {
   );
 }
 
-/**
- * Nuvens (item 8): uma no anel entre cada par de ilhas, acima do topo das ilhas +
- * CLOUD_CLEARANCE e no meio do vao (a corda ate o centro de cada ilha vizinha passa
- * de ISLAND_RADIUS), balancando pouco; mais as distantes do anel externo, que orbitam
- * com numero inteiro de voltas (I-MW-01). Nenhuma cruza uma ilha. A nuvem do vao
- * tambem preenche o ceu durante a travessia.
- */
+/** Nuvens distantes e altas, espalhadas por igual no anel (I-MW-01: voltas inteiras no loop). */
 function createClouds(M, rng, scene) {
-  const ringY = ISLAND_PEAK_Y + CLOUD_CLEARANCE;
-  const halfGap = Math.PI / WORLD_COUNT;
-  const ring = Array.from({ length: WORLD_COUNT }, (_, k) => ({
-    a0: (2 * k + 1) * halfGap, r: RING_RADIUS + rng.range(0, 0.8), y: rng.range(ringY, ringY + 1.6), dir: 0, scale: rng.range(0.75, 1.0),
-  }));
-  const outer = Array.from({ length: OUTER_CLOUDS }, () => ({
-    a0: rng.range(0, Math.PI * 2), r: rng.range(40, 52), y: rng.range(-5, 3), dir: -1, scale: rng.range(1.0, 1.6),
-  }));
-  // Defensivo: a corda ate a ilha vizinha precisa passar do raio da ilha (I-MW-03).
-  if (2 * RING_RADIUS * Math.sin((halfGap - CLOUD_SWAY) / 2) < ISLAND_RADIUS) throw new Error('nuvens do anel sobre as ilhas');
-  return [...ring, ...outer].map((spec, i) => {
-    const c = cloud(M, spec.scale);
+  return Array.from({ length: CLOUD_COUNT }, (_, i) => {
+    const c = cloud(M, rng.range(1.6, 2.4));
     scene.add(c);
-    return { c, ...spec, phase: i * 1.7 };
+    return {
+      c, phase: i * 1.7,
+      a0: ((i + rng.range(-0.3, 0.3)) * 2 * Math.PI) / CLOUD_COUNT,
+      r: rng.range(...CLOUD_RADIUS), y: rng.range(...CLOUD_Y),
+    };
   });
+}
+
+/**
+ * Pedras soltas nos vaos do anel, abaixo das ilhas e um pouco para fora (lado da
+ * camera): aparecem no terco de baixo do quadro durante a travessia. Ficam longe da
+ * camera (I-MW-03) e a mais de ISLAND_RADIUS do centro de cada ilha.
+ */
+function createGapRocks(M, rng, scene) {
+  const mat = M.lambert(0x5a4a4a, 'rock');
+  const rocks = [];
+  // Defensivo (I-MW-03): no pior caso (angulo mais perto da ilha, raio minimo) a pedra
+  // fica a mais de ISLAND_RADIUS do centro da ilha vizinha.
+  const worstAngle = ((0.5 - GAP_ROCK_JITTER) * 2 * Math.PI) / WORLD_COUNT;
+  const rMin = RING_RADIUS + GAP_ROCK_RADIAL[0];
+  if (Math.hypot(rMin * Math.sin(worstAngle), rMin * Math.cos(worstAngle) - RING_RADIUS) < ISLAND_RADIUS) throw new Error('pedras sobre as ilhas');
+  for (let k = 0; k < WORLD_COUNT; k++) {
+    for (let j = 0; j < GAP_ROCKS_PER_GAP; j++) {
+      const a = ((k + 0.5 + rng.range(-GAP_ROCK_JITTER, GAP_ROCK_JITTER)) * 2 * Math.PI) / WORLD_COUNT;
+      const r = RING_RADIUS + rng.range(...GAP_ROCK_RADIAL);
+      const rock = mesh(new THREE.IcosahedronGeometry(rng.range(0.3, 0.55), 0), mat, Math.sin(a) * r, rng.range(...GAP_ROCK_Y), Math.cos(a) * r);
+      scene.add(rock);
+      rocks.push({ rock, y: rock.position.y, phase: rng.range(0, 6) });
+    }
+  }
+  return rocks;
 }
 
 export function createExperiment(glCanvas, viewCanvas) {
@@ -104,9 +134,10 @@ export function createExperiment(glCanvas, viewCanvas) {
     w.group.position.set(Math.sin(a) * RING_RADIUS, 0, Math.cos(a) * RING_RADIUS);
     w.group.rotation.y = a; // frente do mundo (+z local) aponta para fora do anel, para a camera
     scene.add(w.group);
-    return { w, base: w.group.position.clone(), i };
+    return { w, a, i, lift: (i % 2 ? 1 : -1) * BACKDROP_LIFT * ISLAND_HEIGHT };
   });
   const clouds = createClouds(M, rng, scene);
+  const rocks = createGapRocks(M, rng, scene);
 
   const axisX = new THREE.Vector3();
   const axisY = new THREE.Vector3();
@@ -135,18 +166,21 @@ export function createExperiment(glCanvas, viewCanvas) {
     camera.updateMatrixWorld();
     aimKeyLight();
     sky.update(s, camera);
-    for (const { w, base, i } of bobs) {
-      w.group.position.y = base.y + 0.3 * Math.sin(cycles(tt, 2) + i * 1.3);
+    for (const { w, a, i, lift } of bobs) {
+      const back = 1 - worldPresence(u, i); // 0 em cena/travessia, 1 so fundo
+      const r = RING_RADIUS * (1 + BACKDROP_PUSH * back);
+      w.group.position.set(Math.sin(a) * r, lift * back + 0.3 * Math.sin(cycles(tt, 2) + i * 1.3), Math.cos(a) * r);
+      w.group.scale.setScalar(1 + (BACKDROP_SCALE - 1) * back);
       w.group.rotation.x = 0.02 * Math.sin(cycles(tt, 1) + i);
       w.group.userData.animate?.(tt);
       w.update(tt, s, worldFocus(u, i), camera);
     }
-    for (const { c, a0, r, y, dir, phase } of clouds) {
-      // Anel externo: 1 volta inteira no loop; anel das ilhas: so balanca (I-MW-01).
-      const a = a0 + dir * cycles(tt, 1) + (dir === 0 ? CLOUD_SWAY * Math.sin(cycles(tt, 1) + phase) : 0);
+    for (const { c, a0, r, y, phase } of clouds) {
+      const a = a0 - cycles(tt, CLOUD_LAPS); // ao contrario da camera, voltas inteiras no loop
       c.position.set(Math.sin(a) * r, y + 0.3 * Math.sin(cycles(tt, 2) + phase), Math.cos(a) * r);
       c.rotation.y = a;
     }
+    for (const { rock, y, phase } of rocks) rock.position.y = y + 0.25 * Math.sin(cycles(tt, 2) + phase);
     renderer.render(scene, camera);
     present();
     return clamp(tt, 0, DURATION);

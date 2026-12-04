@@ -80,13 +80,16 @@ export function createMaterials(seed) {
     return texCache.get(key);
   };
   return {
-    /** Material Lambert com flat shading; `unique` evita compartilhar textura animada. */
-    lambert(color, kind = 'plain', { repeat = 1, unique = false, emissive = 0x000000, side = THREE.FrontSide, opacity = 1 } = {}) {
-      const key = unique ? null : `L|${color}|${kind}|${repeat}|${emissive}|${side}|${opacity}`;
+    /**
+     * Material Lambert com flat shading; `unique` evita compartilhar textura animada;
+     * `fog: false` para elementos de ceu (nuvens distantes) que nao devem sumir na nevoa.
+     */
+    lambert(color, kind = 'plain', { repeat = 1, unique = false, emissive = 0x000000, side = THREE.FrontSide, opacity = 1, fog = true } = {}) {
+      const key = unique ? null : `L|${color}|${kind}|${repeat}|${emissive}|${side}|${opacity}|${fog}`;
       if (key && cache.has(key)) return cache.get(key);
       const m = applySnap(new THREE.MeshLambertMaterial({
         color, map: texture(kind, repeat, unique), flatShading: true, emissive, side,
-        transparent: opacity < 1, opacity,
+        transparent: opacity < 1, opacity, fog,
       }));
       if (key) cache.set(key, m);
       return m;

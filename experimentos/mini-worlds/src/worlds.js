@@ -90,7 +90,7 @@ function buildForest(M, rng) {
     g.add(mesh(new THREE.ConeGeometry(0.2, 0.18, 6), M.lambert(0xd83a3a), p.x, TOP_Y + 0.28, p.z));
   }
   g.add(Object.assign(critter(M, { body: 0xd87a30, cx: pondSpot.x, cz: pondSpot.z, r: 1.35 }), {}));
-  const flies = particles(rng, { count: 14, color: 0xfff08a, size: 0.14, box: [5, 1.6, 5], cyclesPerLoop: 1, spread: 0.3 });
+  const flies = particles(rng, { count: 14, color: 0xfff08a, size: 0.14, box: [5, 1.6, 5], cyclesPerLoop: 1, spread: 0.3, fog: false });
   flies.position.y = TOP_Y + 0.3;
   g.add(flies);
   return finish(g, (t, env) => {
@@ -170,9 +170,40 @@ function buildSnow(M, rng) {
 const LIGHTHOUSE_SCALE = 1.6;
 const GULL_SCALE = 1.5;
 const GULL_COUNT = 3;
-const GULL_ORBIT = 2.7;
-const GULL_Y = TOP_Y + 4.5;
-const GULL_GLOW = 0xc0c4d0;
+/**
+ * v3: gaivotas circulam do lado ESQUERDO da ilha (o sol fica a direita, sky.js) e sao
+ * silhuetas escuras, que leem contra o ceu claro do entardecer.
+ */
+const GULL_CENTER_X = -1.2;
+const GULL_ORBIT = 1.8;
+const GULL_Y = TOP_Y + 4.8;
+const GULL_COLOR = 0x2e2838;
+/**
+ * Facho do farol (v3): leque de troncos de cone abertos (4 faces, como triangulos
+ * chapados) em tons que esmaecem com o comprimento; visto de lado vira cunha, nunca
+ * barra. Some quando o vilarejo nao esta em cena (camera.worldFocus).
+ */
+const BEAM_SEGMENTS = [
+  { len: 1.0, color: 0xfff4b0, opacity: 0.55 },
+  { len: 1.0, color: 0xffe48a, opacity: 0.36 },
+  { len: 1.1, color: 0xffd070, opacity: 0.2 },
+];
+const BEAM_START_RADIUS = 0.1;
+const BEAM_SPREAD = 0.3; // aumento do raio por unidade de comprimento
+
+/** Monta o leque do facho ao longo de +z do pivo; devolve os materiais para dosar a luz. */
+function lighthouseBeam(pivot) {
+  let z = 0;
+  return BEAM_SEGMENTS.map(({ len, color, opacity }) => {
+    const r0 = BEAM_START_RADIUS + BEAM_SPREAD * z;
+    const r1 = BEAM_START_RADIUS + BEAM_SPREAD * (z + len);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, fog: false, depthWrite: false, side: THREE.DoubleSide });
+    mat.userData.maxOpacity = opacity;
+    pivot.add(mesh(new THREE.CylinderGeometry(r1, r0, len, 4, 1, true).rotateX(Math.PI / 2), mat, 0, 0, z + len / 2));
+    z += len;
+    return mat;
+  });
+}
 
 function buildSeaside(M, rng) {
   const g = new THREE.Group();
@@ -183,7 +214,8 @@ function buildSeaside(M, rng) {
   const SAND_Y = 0.5;
   const winMat = new THREE.MeshBasicMaterial({ color: DARK_WINDOW, fog: false });
   const roofs = [0xb04a3a, 0x3a7ab0, 0xc08a30];
-  [[-1.7, -1.3], [-0.2, -1.9], [1.1, -1.0]].forEach(([x, z], i) => {
+  // v3: casas para a direita; o farol foi para a esquerda, longe do sol que se poe a direita.
+  [[-0.6, -1.9], [0.7, -1.8], [1.85, -1.0]].forEach(([x, z], i) => {
     const h = house(M, { wall: [0xf0e4c8, 0xe0d0a0, 0xd8e8f0][i], roof: roofs[i], windowMat: winMat, w: 0.95, h: 0.75 });
     h.position.set(x, SAND_Y, z);
     h.rotation.y = 0.2 * (i - 1);
@@ -193,14 +225,13 @@ function buildSeaside(M, rng) {
   tower.add(mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.0, 8), M.lambert(0xf4f4f4), 0, 0.5, 0), mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.5, 8), M.lambert(0xd83a3a), 0, 1.25, 0), mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.5, 8), M.lambert(0xf4f4f4), 0, 1.75, 0));
   const lampMat = new THREE.MeshBasicMaterial({ color: 0x7a6a40, fog: false });
   tower.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 6), lampMat, 0, 2.15, 0), mesh(new THREE.ConeGeometry(0.28, 0.3, 6), M.lambert(0xd83a3a), 0, 2.45, 0));
-  const beamMat = new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0, fog: false, depthWrite: false });
   const beamPivot = new THREE.Group();
   beamPivot.position.y = 2.15;
-  beamPivot.add(mesh(new THREE.BoxGeometry(0.16, 0.16, 3.4), beamMat, 0, 0, 1.75));
+  const beamMats = lighthouseBeam(beamPivot);
   tower.add(beamPivot);
-  // v2 (item 6): farol 1.6x, na borda da areia voltada para a camera (+z) durante a estadia.
+  // Farol 1.6x na borda da areia voltada para a camera (+z); v3: lado esquerdo.
   tower.scale.setScalar(LIGHTHOUSE_SCALE);
-  tower.position.set(2.05, SAND_Y, -0.3);
+  tower.position.set(-2.05, SAND_Y, -0.3);
   g.add(tower);
   for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(0.4, 0.07, 0.3), M.lambert(0x8a6a44, 'wood'), -2.3, TOP_Y + 0.12, 0.45 + i * 0.3));
   const boat = new THREE.Group();
@@ -211,8 +242,8 @@ function buildSeaside(M, rng) {
     boat.rotation.set(0.05 * Math.sin(cycles(t, 5)), Math.atan2(1.5 * Math.cos(a), -0.45 * Math.sin(a)), 0.07 * Math.sin(cycles(t, 4)));
   };
   g.add(boat);
-  // v2 (item 6): gaivotas 1.5x, acima do farol e abaixo das nuvens (sobre ceu limpo).
-  const gullMat = M.lambert(0xffffff, 'plain', { emissive: GULL_GLOW }); // branca mesmo vista por baixo
+  // Gaivotas 1.5x acima do farol; v3: silhueta escura, fora da faixa do sol.
+  const gullMat = M.basic(GULL_COLOR);
   const gulls = Array.from({ length: GULL_COUNT }, (_, k) => {
     const gull = new THREE.Group();
     const wing = (s) => { const w = new THREE.Group(); w.add(mesh(new THREE.BoxGeometry(0.4, 0.03, 0.14), gullMat, s * 0.2, 0, 0)); w.position.x = s * 0.04; return w; };
@@ -222,19 +253,21 @@ function buildSeaside(M, rng) {
     const dir = k % 2 ? -1 : 1;
     gull.userData.update = (t) => {
       const a = dir * cycles(t, 1 + k) + k * 2.1;
-      const r = GULL_ORBIT - 0.35 * k;
-      gull.position.set(Math.sin(a) * r, GULL_Y + 0.35 * k + 0.25 * Math.sin(cycles(t, 4) + k), Math.cos(a) * r);
+      const r = GULL_ORBIT - 0.3 * k;
+      gull.position.set(GULL_CENTER_X + Math.sin(a) * r, GULL_Y + 0.35 * k + 0.25 * Math.sin(cycles(t, 4) + k), Math.cos(a) * r);
       gull.rotation.y = a + (dir < 0 ? -Math.PI / 2 : Math.PI / 2);
       wl.rotation.z = 0.5 * Math.sin(cycles(t, 18)); wr.rotation.z = -wl.rotation.z;
     };
     return gull;
   });
   gulls.forEach((x) => g.add(x));
-  return finish(g, (t, env) => {
+  return finish(g, (t, env, focus) => {
     water.userData.scroll(t);
     lightWindow(winMat, env, t, 2);
     lampMat.color.setHex(0x7a6a40).lerp(WARM_WINDOW, clamp01(env.night * 1.6));
-    beamMat.opacity = 0.45 * clamp01(env.night * 1.6);
+    const beamOn = clamp01(env.night * 1.6) * focus;
+    beamMats.forEach((m) => { m.opacity = m.userData.maxOpacity * beamOn; });
+    beamPivot.visible = beamOn > 0.01;
     beamPivot.rotation.y = cycles(t, 2);
   });
 }
@@ -244,13 +277,18 @@ const CAVE_SLOPE_GLOW = 0x2a2050;
 const CAVE_LIGHT = 7;
 const VOLCANO_SLOPE_GLOW = 0x4a1608;
 const VOLCANO_LIGHT = 9;
+/** Cores da lava: laranja fundo e amarelo quente (sem passar por rosa). */
+const LAVA_DEEP = new THREE.Color(0xff7a10);
+const LAVA_HOT = new THREE.Color(0xffc838);
 
 function buildCave(M, rng) {
   const g = new THREE.Group();
-  const base = island(M, { top: 0x4a3f66, topTex: 'rock', rock: 0x4a3a62, glow: CAVE_SLOPE_GLOW });
+  const base = island(M, { top: 0x4a3f66, topTex: 'rock', rock: 0x4a3a62, glow: CAVE_SLOPE_GLOW, fog: false });
   g.add(base);
   const gap = (2 * Math.PI * 2) / 10;
-  const rockMat = M.lambert(0x6a5a8a, 'rock', { repeat: 2, side: THREE.DoubleSide, emissive: CAVE_SLOPE_GLOW });
+  // v3 (item 10): caverna inteira (domo e ilha) sem nevoa; ao fundo a nevoa a lavava num
+  // "disco voador" cinza claro. Escura e saturada, ela le como ilha ate de longe.
+  const rockMat = M.lambert(0x6a5a8a, 'rock', { repeat: 2, side: THREE.DoubleSide, emissive: CAVE_SLOPE_GLOW, fog: false });
   g.add(mesh(new THREE.SphereGeometry(2.2, 10, 6, Math.PI / 2 + gap / 2, 2 * Math.PI - gap, 0, Math.PI / 2), rockMat, 0, TOP_Y, -0.5));
   const palette = [0x4ee8ff, 0xff5ad8, 0x7bff9a, 0xb48aff];
   const crystals = [];
@@ -268,7 +306,7 @@ function buildCave(M, rng) {
   const glow = new THREE.PointLight(0x8a7aff, CAVE_LIGHT, 8, 1.2);
   glow.position.set(0, TOP_Y + 1.2, 0.4);
   g.add(glow);
-  const sparks = particles(rng, { count: 18, color: 0xc8f4ff, size: 0.1, box: [4.5, 3.2, 4.5], dir: 1, cyclesPerLoop: 2, spread: 0.3 });
+  const sparks = particles(rng, { count: 18, color: 0xc8f4ff, size: 0.1, box: [4.5, 3.2, 4.5], dir: 1, cyclesPerLoop: 2, spread: 0.3, fog: false });
   sparks.position.y = TOP_Y;
   g.add(sparks);
   const glowMats = [base.userData.rockMat, rockMat];
@@ -305,10 +343,10 @@ function buildVolcano(M, rng) {
     dead.position.set(p.x, TOP_Y, p.z);
     g.add(dead);
   });
-  const sm = smoke({ color: 0x8a8690, count: 9, rise: 3.6, size: 0.52, cyclesPerLoop: 2 });
+  const sm = smoke({ color: 0x8a8690, count: 9, rise: 3.6, size: 0.42, cyclesPerLoop: 2 });
   sm.position.set(0, TOP_Y + 3.1, -0.3);
   g.add(sm);
-  const embers = particles(rng, { count: 24, color: 0xffa040, size: 0.12, box: [1.4, 3.4, 1.4], dir: 1, cyclesPerLoop: 3, spread: 0.5 });
+  const embers = particles(rng, { count: 24, color: 0xffa040, size: 0.12, box: [1.4, 3.4, 1.4], dir: 1, cyclesPerLoop: 3, spread: 0.5, fog: false });
   embers.position.set(0, TOP_Y + 3.0, -0.3);
   g.add(embers);
   const glow = new THREE.PointLight(0xff6a20, VOLCANO_LIGHT, 9, 1.0);
@@ -316,8 +354,10 @@ function buildVolcano(M, rng) {
   g.add(glow);
   const glowMats = [base.userData.rockMat, cone];
   return finish(g, (t, env) => {
-    const flick = 0.5 + 0.08 * Math.sin(cycles(t, 7)) + 0.05 * Math.sin(cycles(t, 11));
-    lavaMat.color.setHSL(0.05 + 0.02 * Math.sin(cycles(t, 5)), 1, flick);
+    // v3: a lava piscava por HSL com luminosidade ate 0.63, o que a desbotava para rosa;
+    // agora oscila so entre laranja fundo e amarelo, sempre saturada.
+    const flick = 0.5 + 0.3 * Math.sin(cycles(t, 7)) + 0.2 * Math.sin(cycles(t, 11));
+    lavaMat.color.copy(LAVA_DEEP).lerp(LAVA_HOT, clamp01(flick));
     glow.intensity = VOLCANO_LIGHT * (0.7 + 0.3 * env.night + 0.1 * Math.sin(cycles(t, 6)));
     slopeGlow(glowMats, env);
   });

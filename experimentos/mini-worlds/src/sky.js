@@ -18,6 +18,7 @@
 
 import * as THREE from 'three';
 import { clamp01, smooth } from './rng.js';
+import { DURATION } from './config.js';
 
 const KEYS = [
   { u: 0.0, top: 0x7a5aa8, hor: 0xf4a27c, sun: 0xffb48a, sunI: 1.0, amb: 0x9a82b0, ambI: 0.75, night: 0.15 },
@@ -42,14 +43,15 @@ const SUN_HIGH_COLOR = 0xfff2a0;
 const SUN_LOW_COLOR = 0xff9a4a;
 const MOON_COLOR = 0xdfe8ff;
 /**
- * Janelas (em u) e elevacoes (rad) dos astros. Elevacao minima negativa: o disco
- * comeca e termina inteiro abaixo do horizonte. O formato sqrt(sin) faz o astro
- * subir rapido da nevoa (o sol aparece por volta de 0,5 s) e descer rapido no fim.
+ * Janelas (em u) e elevacoes (rad) dos astros: [abaixo do horizonte, logo acima da
+ * nevoa, pico]. v3: nas duas pontas da janela o astro sobe/desce da nevoa com
+ * smoothstep de EMERGE_SECONDS (a v2 usava sqrt(sin) e o sol surgia em ~0,5 s).
  */
 const SUN_WINDOW = [0.0, 0.53];
 const MOON_WINDOW = [0.55, 0.94];
-const SUN_ELEV = [-0.05, 0.2];
-const MOON_ELEV = [-0.04, 0.17];
+const SUN_ELEV = [-0.05, 0.06, 0.19];
+const MOON_ELEV = [-0.04, 0.05, 0.16];
+const EMERGE_SECONDS = 3.2;
 /** Deslocamento lateral (unidades a ASTRO_DISTANCE): sol a direita, lua a esquerda. */
 const SUN_SIDE = 16;
 const MOON_SIDE = -16;
@@ -82,14 +84,17 @@ export function skyAt(u) {
 }
 
 /**
- * Elevacao (rad) de um astro em u: arco sqrt(sin) dentro da janela, minimo fora dela.
+ * Elevacao (rad) de um astro em u: borda em smoothstep (EMERGE_SECONDS) do horizonte
+ * ate logo acima da nevoa nas duas pontas da janela, mais um arco seno ate o pico.
  * I-MW-01: depende so de u em [0,1); as janelas ficam dentro de [0,1], entao o valor
  * em u=1 (fim) e igual ao de u=0 (inicio).
  */
-function astroElevation(u, [u0, u1], [eLow, eHigh]) {
+function astroElevation(u, [u0, u1], [eLow, eClear, ePeak]) {
   if (u <= u0 || u >= u1) return eLow;
+  const emerge = EMERGE_SECONDS / DURATION;
+  const edge = smooth(u0, u0 + emerge, u) * (1 - smooth(u1 - emerge, u1, u));
   const arc = Math.sin((Math.PI * (u - u0)) / (u1 - u0));
-  return eLow + (eHigh - eLow) * Math.sqrt(Math.max(0, arc));
+  return eLow + (eClear - eLow) * edge + (ePeak - eClear) * arc * edge;
 }
 
 /** Disco chapado (sol/lua) sem iluminacao nem neblina. */
@@ -193,7 +198,7 @@ export function createSky(rng) {
       const sunUp = aboveHaze(sunE, SUN_RADIUS);
       place(sun, sunE, SUN_SIDE, SUN_RADIUS, camera);
       // Cor do sol: laranja perto do horizonte, amarelo claro no alto; funde na nevoa.
-      sun.material.color.copy(sunLow).lerp(sunHigh, smooth(0.02, SUN_ELEV[1], sunE)).lerp(s.hor, 1 - sunUp);
+      sun.material.color.copy(sunLow).lerp(sunHigh, smooth(0.02, SUN_ELEV[2], sunE)).lerp(s.hor, 1 - sunUp);
       sun.visible = sunUp > 0;
 
       const moonE = astroElevation(s.u, MOON_WINDOW, MOON_ELEV);
