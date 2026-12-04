@@ -1,0 +1,9 @@
+{
+  "name": "voxel-city",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Estilo Voxel City: diorama isometrico com tilt-shift e ciclo dia/noite (sem texto, sem audio)",
+  "scripts": { "render": "node render.mjs", "serve": "node serve.mjs" },
+  "dependencies": { "three": "0.160.0" }
+}
