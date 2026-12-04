@@ -5,6 +5,8 @@ description: Rodada iterativa de refino visual de vídeos procedurais curtos (th
 
 # Refinar vídeo procedural (rodada iterativa)
 
+Processo completo, custos e lições: `processos/pipeline-de-video-procedural.md`; prompts dos estilos: `prompts-de-estilo/`; linha editorial: `linha-editorial/linha-editorial.md`.
+
 Cada rodada é **medir → diagnosticar → achar a causa → corrigir o sistêmico → corrigir o pontual → medir de novo → registrar**. A rodada seguinte começa lendo o log da anterior: o que ficou pendente, o que foi aceito como trade-off e o que o usuário pediu. Nunca se refina "de olho" um quadro só: a folha geral mostra a inconsistência ENTRE momentos.
 Papéis: o **gestor** (sessão principal) mede, confere e ordena; o **crítico** (subagente `opus`, só leitura) avalia imagens; o **construtor** (subagente `opus`) edita código e re-renderiza.
 
@@ -23,6 +25,9 @@ Papéis: o **gestor** (sessão principal) mede, confere e ordena; o **crítico**
 | Synthwave | `experimentos/estilos/synthwave/` | grade em perspectiva, sol listrado, contraste de neon, linhas de varredura/CRT, laço perfeito |
 | Cidade voxel isométrica | `experimentos/estilos/voxel-city/` | câmera isométrica fixa, cubos legíveis, ciclo dia/noite com janelas acesas, efeito miniatura |
 | Parallax 16 bits | `experimentos/estilos/parallax-16bit/` | camadas com velocidades coerentes, paleta pequena, pixel perfeito sem sub-pixel, laço sem emenda |
+| Iso Ponte Sakura | `experimentos/estilos/iso-ponte-sakura/` | câmera isométrica estática, diorama em corte tátil, trem/fumaça/pétalas/água em laço, diorama preenchendo o 9:16 |
+| Iso Ilha Flutuante | `experimentos/estilos/iso-ilha-flutuante/` | ilha anime fofa, hora dourada, cachoeira luminosa sem mancha, chalé/moinho legíveis, fundo em gradiente limpo |
+| Iso Bairro Ramen | `experimentos/estilos/iso-bairro-ramen/` | diorama japonês em corte, lámen/lanternas como herói, pastel pintado à mão, tilt-shift perceptível, trem e chibis legíveis |
 
 ## Régua geral (crítico dá nota 0 a 5 por item e justifica)
 1. **Fidelidade ao estilo** (régua extra da tabela). 2. **Composição vertical 9:16:** foco principal grande, detalhes legíveis no celular. 3. **Legibilidade e contraste** em todos os horários/cenas. 4. **Movimento:** vida na cena, câmera suave, sem trecho vazio, sem atravessar geometria (julgar pelas tiras de movimento). 5. **Laço e ritmo:** último quadro ≈ primeiro, nenhum trecho "morto" de mais de 2 s. 6. **Compressão:** o detalhe do estilo sobrevive ao H.264.
