@@ -5,14 +5,14 @@
  * Fluxo de dados: scene.js cria o renderer (sem antialiasing, 360x640) e chama
  * `createMaterials(rng)` para obter a fabrica `M` usada por props/mundos.
  * Depois de cada render, `createPresenter` copia o canvas WebGL para o canvas
- * de saida 2D, reduz as cores a uma paleta limitada com dithering Bayer 4x4 e
+ * de saida 2D, reduz as cores a uma paleta limitada com dithering Bayer (2x2) e
  * escreve o resultado; a ampliacao para 1080x1920 e feita por nearest-neighbor
  * (CSS image-rendering no navegador, ffmpeg scale=neighbor no video).
  * Todas as texturas sao desenhadas por codigo em canvas 16x16: nenhum asset externo.
  */
 
 import * as THREE from 'three';
-import { INTERNAL_W, INTERNAL_H, PALETTE_LEVELS, DITHER_STRENGTH, SNAP_GRID_FRACTION } from './config.js';
+import { INTERNAL_W, INTERNAL_H, PALETTE_LEVELS, DITHER_STRENGTH, DITHER_MATRIX_SIZE, SNAP_GRID_FRACTION } from './config.js';
 import { makeRng } from './rng.js';
 
 const TEX_SIZE = 16;
@@ -98,8 +98,19 @@ export function createMaterials(seed) {
   };
 }
 
-/** Matriz de Bayer 4x4 normalizada (-0.5..0.5) para o dithering ordenado. */
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.5 + 1 / 32);
+/** Matrizes de Bayer (2x2 e 4x4) normalizadas para -0.5..0.5, para o dithering ordenado. */
+const BAYER_MATRICES = {
+  2: [0, 2, 3, 1].map((v) => v / 4 - 0.5 + 1 / 8),
+  4: [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.5 + 1 / 32),
+};
+/**
+ * v2: Bayer 2x2 por padrao. Com a ampliacao 4x, o padrao repete a cada 8 px do video,
+ * alinhado a transformada 8x8 do H.264: o ponteado sobrevive a compressao sem estourar
+ * os 15 MB (o 4x4 ampliado custava ~2x mais bits no mesmo crf).
+ */
+const BAYER_SIZE = DITHER_MATRIX_SIZE === 4 ? 4 : 2;
+const BAYER = BAYER_MATRICES[BAYER_SIZE];
+const BAYER_MASK = BAYER_SIZE - 1;
 
 /**
  * Cria a funcao que copia o canvas WebGL para o canvas de saida aplicando
@@ -118,7 +129,7 @@ export function createPresenter(glCanvas, viewCanvas) {
     for (let y = 0; y < INTERNAL_H; y++) {
       for (let x = 0; x < INTERNAL_W; x++) {
         const i = (y * INTERNAL_W + x) * 4;
-        const bias = BAYER[(y & 3) * 4 + (x & 3)] * DITHER_STRENGTH;
+        const bias = BAYER[(y & BAYER_MASK) * BAYER_SIZE + (x & BAYER_MASK)] * DITHER_STRENGTH;
         for (let c = 0; c < 3; c++) {
           const q = Math.round((d[i + c] / 255) * top + bias);
           d[i + c] = (Math.min(top, Math.max(0, q)) / top) * 255;
