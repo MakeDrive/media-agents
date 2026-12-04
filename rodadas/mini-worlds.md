@@ -8,3 +8,12 @@ Log append-only das rodadas da skill `refinar-video-procedural`. A próxima roda
 **Achados pontuais:** P1 travessias com céu vazio (~7 s de 28); P1 farol e gaivotas pequenos; P1 fumaça translúcida "moderna"; P2 nuvens atravessam ilhas; P2 cristais cortados na borda; P2 transição caverna→vulcão embarrada; P2 noite pouco convincente.
 **Pontos fortes a preservar:** silhueta e ícone por mundo; vida em cada ilha; facetamento chapado com névoa.
 **Pendente:** neve e deserto não aparecem à noite nas capturas (não avaliado).
+
+## Rodada 1 — 2026-12-04 — "refinar os pontos fracos e renderizar a v2" (v1 → v2)
+**Notas da régua (crítico Opus, v1 → v2):** fidelidade 32 bits 3→4 · composição 2,5→3 · legibilidade 2→3,5 · movimento 3→3,5 · laço 2→4 · compressão 2→3,5.
+**Defeitos da v1:** resolvidos 1 (laço), 2 (noite), 3 (ponteado), 7 (fumaça), 8 (nuvens), 9 (cristais), 10 (transição); parciais 4 (astros encobertos por nuvem/farol), 6 (gaivotas ainda pequenas); 5 (céu vazio) resolvido no céu, mas o vazio desceu para a metade de baixo do quadro.
+**Achados sistêmicos novos/remanescentes:** P1 ilhas de fundo lotam as laterais (anel menor); P1 lava rosada por a névoa atuar no material emissivo; arquivo no limite (14,5 MB).
+**Achados pontuais:** P1 facho do farol vira barra horizontal fina (confirmado em chave_12.4); P1 fatia vermelha do vulcão cortada na borda direita durante a caverna; P2 sol surge em ~0,5 s no início (conferido: aparece em fade rápido entre 0,2 s e 0,7 s, não "do nada"); P2 gaivotas pequenas/brancas cruzam o sol; P2 nuvens cortadas nos cantos de cima e vazio embaixo em ~16 s; P2 fumaça lê como torre de caixas; P2 domo da caverna ao fundo parece disco voador cinza.
+**Pontos fortes a preservar:** laço, leitura noturna da caverna, ponteado, farol, transição caverna→vulcão, nuvens separadas, cristais inteiros.
+**Conferido pelo gestor nas imagens:** laço fecha; ponteado visível em 540x960; barra do facho; sol em fade curto no início.
+**Pendente:** não avaliado: fluidez real, artefatos de movimento do H.264, escala no celular.
