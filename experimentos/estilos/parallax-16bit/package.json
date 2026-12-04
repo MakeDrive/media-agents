@@ -1,0 +1,9 @@
+{
+  "name": "parallax-16bit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Estilo Parallax 16-bit: trem atravessando camadas parallax em pixel art (canvas 2D, sem dependencias)",
+  "scripts": { "render": "node render.mjs", "serve": "node serve.mjs" },
+  "dependencies": {}
+}
