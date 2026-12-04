@@ -66,7 +66,7 @@ async function main() {
 /** Monta o MP4 H.264 yuv420p com faststart, ampliando com nearest-neighbor. */
 function encode() {
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(FRAMES_DIR, '%04d.png'),
-    '-vf', `scale=${OUT_W}:${OUT_H}:flags=neighbor,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '21',
+    '-vf', `scale=${OUT_W}:${OUT_H}:flags=neighbor,format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', '30',
     '-t', String(MAX_SECONDS - 0.5), '-movflags', '+faststart', '-an', OUT_FILE], { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('ffmpeg falhou');
   console.log(`Video: ${OUT_FILE} (${(fs.statSync(OUT_FILE).size / 1e6).toFixed(1)} MB)`);
