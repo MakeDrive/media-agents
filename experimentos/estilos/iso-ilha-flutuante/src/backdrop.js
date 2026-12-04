@@ -1,7 +1,8 @@
 /**
  * Fundo da Ilha Flutuante: degrade suave de fim de tarde (azul claro no alto,
  * pessego e rosa no meio, lilas embaixo) com um brilho de sol difuso, nuvens
- * fofas de esferas que balancam devagar e poeira magica dourada piscando.
+ * fofas de esferas que balancam devagar (as de baixo tingidas de lavanda-rosa)
+ * e poeira magica dourada piscando perto da ilha.
  *
  * Fluxo de dados: scene.js usa `createBackgroundTexture()` como
  * scene.background (pinta a tela inteira, independe da camera) e adiciona
@@ -15,7 +16,17 @@ import * as THREE from 'three';
 import { RENDER_H, cycles, screenToWorld } from './config.js';
 import { createPointCloud } from './particles.js';
 
-const DUST = 54;
+const DUST = 70;
+/** Faixa vertical (mundo) da poeira: em volta do tampo da ilha, nao no ceu todo. */
+const DUST_Y_MIN = -2;
+const DUST_Y_MAX = 4;
+const DUST_MAX_ALPHA = 0.9;
+/** Dourado denso (mistura normal): aditivo sobre o ceu claro estourava em branco. */
+const DUST_GOLD_A = 0xffb648;
+const DUST_GOLD_B = 0xffc65c;
+/** Tintas das nuvens: branca quente (alto) e lavanda-rosa (rodape e ilhota). */
+const CLOUD_WHITE = { color: 0xffffff, emissive: 0xffe6dc, emissiveIntensity: 0.55 };
+const CLOUD_PINK = { color: 0xf6dff0, emissive: 0xe9c6e4, emissiveIntensity: 0.45 };
 const PX = RENDER_H / 960;
 
 /** Degrade vertical + brilho de sol, desenhado num canvas (sem assets externos). */
@@ -34,7 +45,8 @@ export function createBackgroundTexture() {
   lin.addColorStop(1, '#c4b2ea');
   g.fillStyle = lin;
   g.fillRect(0, 0, w, h);
-  const sun = g.createRadialGradient(w * 0.8, h * 0.2, 0, w * 0.8, h * 0.2, w * 0.75);
+  // Brilho do sol encostado na borda direita (0,9w): a fumaca da chamine sobe fora dele.
+  const sun = g.createRadialGradient(w * 0.9, h * 0.17, 0, w * 0.9, h * 0.17, w * 0.7);
   sun.addColorStop(0, 'rgba(255,240,200,0.85)');
   sun.addColorStop(0.35, 'rgba(255,214,160,0.35)');
   sun.addColorStop(1, 'rgba(255,214,160,0)');
@@ -45,10 +57,10 @@ export function createBackgroundTexture() {
   return tex;
 }
 
-/** Uma nuvem fofa: esferas achatadas embaixo, brilho quente proprio. */
-function cloud(rng, width) {
+/** Uma nuvem fofa: esferas achatadas embaixo, brilho proprio na `tint` dada. */
+function cloud(rng, width, tint) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe6dc, emissiveIntensity: 0.55, roughness: 1 });
+  const mat = new THREE.MeshStandardMaterial({ ...tint, roughness: 1 });
   const n = 5 + Math.floor(rng() * 3);
   for (let i = 0; i < n; i++) {
     const k = i / (n - 1) - 0.5;
@@ -68,16 +80,19 @@ export function createClouds(rng) {
   const right = screenToWorld(1, 0, 0, new THREE.Vector3()).sub(origin);
   const toCam = screenToWorld(0, 0, 1, new THREE.Vector3()).sub(origin).setY(0);
   // Coordenadas de tela (sx, sy) com meia-largura VIEW_HALF_WIDTH; d < 0 fica atras da ilha.
+  // Alto: uma nuvem so (gradiente limpo, ceu livre para a fumaca). Meio-esquerda: longe do
+  // pe da cachoeira (nao se funde com a nevoa). Rodape: menores e lavanda-rosa. A pequena
+  // rosada no meio-direita equilibra o quadrante inferior direito.
   const specs = [
-    { sx: -3.0, sy: 8.6, d: -8, w: 3.4, n: 1, ph: 0.3 },
-    { sx: 3.4, sy: 6.6, d: -9, w: 2.4, n: 1, ph: 2.0 },
-    { sx: -3.5, sy: -6.4, d: -8, w: 2.6, n: 1, ph: 4.1 },
-    { sx: 0.4, sy: -10.9, d: 8, w: 6.5, n: 1, ph: 1.2 },
-    { sx: -4.2, sy: -10.3, d: 9, w: 3.6, n: 2, ph: 3.3 },
-    { sx: 4.5, sy: -9.9, d: 7, w: 3.2, n: 2, ph: 5.0 },
+    { sx: -3.0, sy: 8.6, d: -8, w: 3.4, n: 1, ph: 0.3, tint: CLOUD_WHITE },
+    { sx: -4.1, sy: -7.6, d: -8, w: 2.0, n: 1, ph: 4.1, tint: CLOUD_WHITE },
+    { sx: 3.3, sy: -5.9, d: -6, w: 1.7, n: 1, ph: 2.0, tint: CLOUD_PINK },
+    { sx: 0.6, sy: -10.8, d: 8, w: 4.4, n: 1, ph: 1.2, tint: CLOUD_PINK },
+    { sx: -4.3, sy: -10.4, d: 9, w: 2.8, n: 2, ph: 3.3, tint: CLOUD_PINK },
+    { sx: 4.4, sy: -10.1, d: 7, w: 2.6, n: 2, ph: 5.0, tint: CLOUD_PINK },
   ];
   const items = specs.map((s) => {
-    const c = cloud(rng, s.w);
+    const c = cloud(rng, s.w, s.tint);
     c.lookAt(toCam); // largura da nuvem paralela a tela
     const base = screenToWorld(s.sx, s.sy, s.d, new THREE.Vector3());
     c.position.copy(base);
@@ -95,19 +110,27 @@ export function createClouds(rng) {
 
 /** Poeira magica dourada em volta da ilha (pisca com ciclos inteiros). */
 export function createDust(rng) {
-  const dust = createPointCloud(DUST, { additive: true, softness: 0.85 });
-  const seeds = Array.from({ length: DUST }, () => ({
-    x: (rng() - 0.5) * 13, y: -5 + rng() * 10, z: (rng() - 0.5) * 13,
-    n: 2 + Math.floor(rng() * 4), ph: rng() * Math.PI * 2, size: 5 + rng() * 7,
-  }));
-  const gold = new THREE.Color(0xffe39a);
+  // Mistura normal (nao aditiva): sobre o ceu claro a soma saturava em branco.
+  const dust = createPointCloud(DUST, { softness: 0.7 });
+  const goldA = new THREE.Color(DUST_GOLD_A);
+  const goldB = new THREE.Color(DUST_GOLD_B);
+  const seeds = Array.from({ length: DUST }, () => {
+    // Anel em volta da ilha (raio 3,5..6,5), concentrado na altura do tampo.
+    const th = rng() * Math.PI * 2;
+    const r = 3.5 + rng() * 3;
+    return {
+      x: r * Math.cos(th), y: DUST_Y_MIN + rng() * (DUST_Y_MAX - DUST_Y_MIN), z: r * Math.sin(th),
+      n: 2 + Math.floor(rng() * 4), ph: rng() * Math.PI * 2, size: 7 + rng() * 7,
+      color: goldA.clone().lerp(goldB, rng()),
+    };
+  });
   dust.points.update = (t) => {
     seeds.forEach((s, i) => {
       dust.pos.set([s.x, s.y + 0.3 * Math.sin(cycles(t, 1) + s.ph), s.z], i * 3);
       dust.size[i] = s.size * PX;
       const tw = 0.5 + 0.5 * Math.sin(cycles(t, s.n) + s.ph);
-      dust.alpha[i] = 0.75 * tw * tw;
-      dust.color.set([gold.r, gold.g, gold.b], i * 3);
+      dust.alpha[i] = DUST_MAX_ALPHA * tw * tw;
+      dust.color.set([s.color.r, s.color.g, s.color.b], i * 3);
     });
     dust.commit();
   };

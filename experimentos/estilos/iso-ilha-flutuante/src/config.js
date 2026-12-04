@@ -24,13 +24,14 @@ export const FPS = numParam('fps', 30, 10, 60);
 /** Semente: muda posicao de arvores, flores, pedras e gotas. */
 export const SEED = numParam('seed', 11, 0, 99999);
 
-/** Resolucao em que a cena e desenhada (o render amplia para 1080x1920). */
-export const RENDER_W = 720;
-export const RENDER_H = 1280;
+/** Resolucao em que a cena e desenhada: nativa 1080x1920 (~0,5 s por quadro no SwiftShader). Igual ao render.mjs. */
+export const RENDER_W = 1080;
+export const RENDER_H = 1920;
 
 /** Raio medio do topo da ilha (unidades de mundo) e angulo da borda da cachoeira (rad). */
 export const ISLAND_RADIUS = 4.6;
-export const WATERFALL_ANGLE = (75 * Math.PI) / 180;
+// 60 graus (e nao 75): a queda sai mais perto do centro da tela e equilibra o peso a esquerda.
+export const WATERFALL_ANGLE = (60 * Math.PI) / 180;
 
 /** Camera ortografica isometrica: meia-largura visivel, elevacao e azimute base. */
 export const VIEW_HALF_WIDTH = 6.2;
@@ -57,7 +58,7 @@ export const COLORS = {
   sail: 0xfff4e2,
   water: 0x4fb8ff,
   waterBright: 0xd8fbff,
-  sun: 0xffd6a3,
+  sun: 0xffbf7a, // hora dourada: sol laranja-mel
   hemiSky: 0xfff0e0,
   hemiGround: 0x9a86c4,
 };

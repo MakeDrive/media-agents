@@ -19,9 +19,12 @@ const WALL_H = 1.1;
 const WALL_D = 1.35;
 const BASE_H = 0.25;
 const GABLE_H = 0.78;
-const SMOKE_PUFFS = 8;
-const SMOKE_CYCLES = 8; // cada bolinha vive DURATION/8 s
-const SMOKE_RISE = 2.1;
+const SMOKE_PUFFS = 9;
+const SMOKE_CYCLES = 6; // cada bolinha vive DURATION/6 s (rampa longa: a coluna fica comprida)
+const SMOKE_RISE = 2.8;
+/** Lilas-cinza quente: contrasta com o ceu claro e o brilho do sol (fumaca branca sumia nele). */
+const SMOKE_COLOR = 0xe2d6e6;
+const SMOKE_SHADE = 0x6f6280;
 /** Vento da fumaca no espaco da ilha (aponta para a direita da tela). */
 const SMOKE_WIND = new THREE.Vector3(1, 0, -1).normalize().multiplyScalar(0.8);
 
@@ -84,7 +87,7 @@ function createSmoke(origin) {
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const puffs = [];
   for (let i = 0; i < SMOKE_PUFFS; i++) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0xfff7f0, roughness: 1, transparent: true, depthWrite: false, emissive: 0xffe2c8, emissiveIntensity: 0.25 });
+    const mat = new THREE.MeshStandardMaterial({ color: SMOKE_COLOR, roughness: 1, transparent: true, depthWrite: false, emissive: SMOKE_SHADE, emissiveIntensity: 0.2 });
     const m = new THREE.Mesh(geo, mat);
     group.add(m);
     puffs.push({ m, phase: i / SMOKE_PUFFS });
@@ -94,9 +97,9 @@ function createSmoke(origin) {
       const k = ramp(t, SMOKE_CYCLES, p.phase);
       const wobble = 0.08 * Math.sin(cycles(t, 2) + p.phase * 12);
       p.m.position.set(SMOKE_WIND.x * k * k + wobble, SMOKE_RISE * k, SMOKE_WIND.z * k * k - wobble);
-      p.m.scale.setScalar(0.14 + 0.5 * k);
+      p.m.scale.setScalar(0.14 + 0.46 * k);
       // Nasce e some com opacidade zero: a troca de fase no laco nao aparece.
-      p.m.material.opacity = 0.92 * THREE.MathUtils.smoothstep(k, 0, 0.12) * Math.pow(1 - k, 1.3);
+      p.m.material.opacity = 0.95 * THREE.MathUtils.smoothstep(k, 0, 0.1) * (1 - THREE.MathUtils.smoothstep(k, 0.55, 1));
     }
   };
   return group;

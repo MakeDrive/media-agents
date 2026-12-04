@@ -23,7 +23,12 @@ const STREAM_CYCLES = 10;
 const POND_CYCLES = 6;
 const DROPS = 110;
 const DROP_CYCLES = 9;
-const MIST = 46;
+const MIST = 64;
+/** Nevoa em tufos pequenos e azulados (grande e branca, virava mancha que se fundia as nuvens). */
+const MIST_SIZE_MIN = 25;
+const MIST_SIZE_RANGE = 35;
+const MIST_ALPHA = 0.18;
+const MIST_COLOR = 0xcdeeff;
 const MIST_CYCLES = 4;
 const PX = RENDER_H / 960; // tamanhos de ponto pensados para 960 px de altura
 
@@ -45,13 +50,22 @@ const FLOW_FRAGMENT = /* glsl */ `
   uniform vec3 uBright;
   varying vec2 vUv;
   float hash(float n) { return fract(sin(n * 91.345) * 43758.5453); }
+  /** Listras de uma camada de colunas: densidade, comprimento e brilho variam por coluna. */
+  float streaks(float x, float y, float cols, float seed) {
+    float col = floor(x * cols);
+    float h = hash(col + seed);
+    float h2 = hash(col * 1.7 + seed + 13.0);
+    float s = fract(y * uDensity * (0.55 + 0.9 * h) - uScroll + h);
+    float len = 0.3 + 0.35 * h2;
+    return smoothstep(0.0, 0.07, s) * smoothstep(len, 0.1, s) * (0.45 + 0.55 * h2);
+  }
   void main() {
-    float col = floor(vUv.x * 16.0);
-    float h = hash(col);
-    float s = fract(vUv.y * uDensity * (0.75 + 0.5 * h) - uScroll + h);
-    float streak = smoothstep(0.0, 0.07, s) * smoothstep(0.55, 0.12, s);
+    // Colunas de largura irregular (x torto) e duas camadas desencontradas (16 e 11 colunas):
+    // uma grade so dava listras regulares demais.
+    float x = vUv.x + 0.035 * sin(vUv.x * 21.0 + 1.3) + 0.02 * sin(vUv.x * 47.0);
+    float streak = max(streaks(x, vUv.y, 16.0, 0.0), 0.8 * streaks(x + 0.031, vUv.y * 0.83, 11.0, 7.0));
     float across = sin(vUv.x * 3.14159);
-    vec3 c = mix(uDeep, uBright, 0.35 * across + 0.55 * streak);
+    vec3 c = mix(uDeep, uBright, 0.35 * across + 0.6 * streak);
     float lip = 1.0 - smoothstep(0.0, 0.45, vUv.y);
     c = mix(c, uBright, lip * 0.6);
     float edge = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
@@ -170,10 +184,10 @@ export function createWater(rng, layout) {
     return lip.clone().add(out.clone().multiplyScalar(outward)).setY(lip.y - d);
   };
   const fallPts = Array.from({ length: FALL_SEGMENTS + 1 }, (_, i) => fallPoint(FALL_LEN * Math.pow(i / FALL_SEGMENTS, 1.3)));
-  const fallWidth = (k) => 0.95 + 0.6 * k;
+  const fallWidth = (k) => 0.9 + 0.25 * k; // base estreita: a queda nao abre em leque
   const fall = ribbon(fallPts, () => across.clone(), fallWidth);
   const fallMat = flowMaterial(0.42, fall.length * 0.5, fall.length);
-  const glow = ribbon(fallPts, () => across.clone(), (k) => 3.0 + 1.6 * k);
+  const glow = ribbon(fallPts, () => across.clone(), (k) => 2.8 - 1.4 * k); // halo afina na ponta
   const glowMat = new THREE.ShaderMaterial({
     vertexShader: WATER_VERTEX, fragmentShader: GLOW_FRAGMENT,
     uniforms: { uLen: { value: glow.length }, uColor: { value: new THREE.Color(0x7fd8ff) } },
@@ -183,15 +197,15 @@ export function createWater(rng, layout) {
   glowMesh.position.addScaledVector(out, -0.05);
   group.add(glowMesh, new THREE.Mesh(fall.geo, fallMat));
 
-  // Gotas (aditivas, pequenas) e nevoa (normais, grandes e difusas).
+  // Gotas (aditivas, pequenas) e nevoa (normais, tufos pequenos azulados).
   const drops = createPointCloud(DROPS, { additive: true, softness: 0.5 });
   const dropSeeds = Array.from({ length: DROPS }, () => ({ phase: rng(), u: rng(), out: rng(), size: 2.5 + rng() * 3.5 }));
   const mist = createPointCloud(MIST, { softness: 1 });
-  const mistSeeds = Array.from({ length: MIST }, () => ({ phase: rng(), u: rng() - 0.5, out: rng(), size: 60 + rng() * 80 }));
+  const mistSeeds = Array.from({ length: MIST }, () => ({ phase: rng(), u: rng() - 0.5, out: rng(), size: MIST_SIZE_MIN + rng() * MIST_SIZE_RANGE }));
   group.add(drops.points, mist.points);
   const tmp = new THREE.Vector3();
   const dropColor = new THREE.Color(0xe8fdff);
-  const mistColor = new THREE.Color(0xf4fbff);
+  const mistColor = new THREE.Color(MIST_COLOR);
 
   group.update = (t) => {
     fallMat.uniforms.uScroll.value = ramp(t, FALL_CYCLES);
@@ -214,7 +228,7 @@ export function createWater(rng, layout) {
       tmp.y -= 0.6 * p;
       mist.pos.set([tmp.x, tmp.y, tmp.z], i * 3);
       mist.size[i] = s.size * (0.6 + 0.8 * p) * PX;
-      mist.alpha[i] = 0.3 * Math.sin(Math.PI * p) * (0.8 + 0.2 * Math.sin(cycles(t, 2) + s.phase * 6));
+      mist.alpha[i] = MIST_ALPHA * Math.sin(Math.PI * p) * (0.8 + 0.2 * Math.sin(cycles(t, 2) + s.phase * 6));
       mist.color.set([mistColor.r, mistColor.g, mistColor.b], i * 3);
     });
     mist.commit();

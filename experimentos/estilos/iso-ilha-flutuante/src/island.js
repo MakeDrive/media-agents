@@ -160,7 +160,9 @@ export function createIslets(rng) {
   const specs = [
     { sx: -4.9, sy: -3.0, d: 2, size: 0.65, cyclesN: 2, phase: 0.8 },
     { sx: 4.7, sy: 4.4, d: -2, size: 0.5, cyclesN: 3, phase: 2.1 },
-    { sx: 4.5, sy: -5.6, d: 1, size: 0.38, cyclesN: 2, phase: 4.0 },
+    // Quadrante inferior direito: ilhota media pousada sobre a nuvem rosada (backdrop.js),
+    // mais para dentro que a antiga ilhota minuscula do canto, para equilibrar o peso.
+    { sx: 3.4, sy: -5.0, d: -5, size: 0.5, cyclesN: 2, phase: 4.0 },
   ];
   const items = specs.map((s) => {
     const mesh = islet(rng, s.size);

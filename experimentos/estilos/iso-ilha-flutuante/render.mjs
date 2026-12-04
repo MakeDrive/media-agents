@@ -6,7 +6,7 @@
  *
  * Fluxo de dados: serve.mjs serve a pasta -> Playwright carrega a pagina ->
  * page.evaluate(renderFrame) devolve o PNG em base64 -> frames/NNNN.png ->
- * ffmpeg (amplia RENDER -> 1080x1920, H.264 yuv420p, faststart) -> out/iso-ilha-flutuante.mp4.
+ * ffmpeg (RENDER nativo 1080x1920; o scale so atua se RENDER mudar; H.264 yuv420p, faststart) -> out/iso-ilha-flutuante.mp4.
  * Retomavel: quadros ja existentes sao pulados (use --clean para recomecar).
  *
  * Uso: node render.mjs [--duration=24] [--seed=11] [--fps=30] [--limit=N] [--clean]
@@ -21,9 +21,9 @@ import { startServer } from './serve.mjs';
 
 // --- Constantes do estilo (o resto do arquivo e o harness comum) ---
 const VIDEO_NAME = 'iso-ilha-flutuante';
-const RENDER_W = 720; // resolucao em que a pagina desenha (9:16); igual a src/config.js
-const RENDER_H = 1280;
-const SCALE_FLAGS = 'lanczos'; // ampliacao suave de 720x1280 (cena ja antisserrilhada)
+const RENDER_W = 1080; // resolucao em que a pagina desenha (9:16, nativa); igual a src/config.js
+const RENDER_H = 1920;
+const SCALE_FLAGS = 'lanczos'; // so atua se RENDER for menor que a saida
 const CRF = 19; // degrades suaves comprimem bem: 19 fica perto de 9 MB em 24 s (limite 12 MB)
 const DEFAULT_DURATION = 24;
 const DEFAULT_SEED = 11;

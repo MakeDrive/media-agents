@@ -29,7 +29,7 @@ const CAMERA_DISTANCE = 50;
 const ORBIT_DEG = 3.5; // orbita minima (ida e volta, 1 ciclo no laco)
 const TILT_DEG = 1.2;
 const ZOOM_BREATH = 0.015;
-const BOB_HEIGHT = 0.22;
+const BOB_HEIGHT = 0.32;
 
 /** Posicoes reservadas da ilha (espaco da ilha, topo da grama em y=0). */
 function buildLayout() {
@@ -57,12 +57,16 @@ function buildLayout() {
   };
 }
 
-/** Luzes: ceu/chao pastel, sol dourado baixo com sombra macia e preenchimento lilas. */
+/**
+ * Luzes de hora dourada: ambiente (hemisferica) contido para o sol mandar, sol
+ * laranja baixo e lateral (sombra longa e contorno quente nas arestas) e
+ * preenchimento lilas no lado da sombra.
+ */
 function createLights() {
   const g = new THREE.Group();
-  g.add(new THREE.HemisphereLight(COLORS.hemiSky, COLORS.hemiGround, 1.5));
-  const sun = new THREE.DirectionalLight(COLORS.sun, 2.6);
-  sun.position.set(9, 8, 3);
+  g.add(new THREE.HemisphereLight(COLORS.hemiSky, COLORS.hemiGround, 1.0));
+  const sun = new THREE.DirectionalLight(COLORS.sun, 3.2);
+  sun.position.set(9, 5, 3); // elevacao baixa (~27 graus): sombra longa
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;

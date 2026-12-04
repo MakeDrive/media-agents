@@ -21,8 +21,8 @@ npm install && node render.mjs      # gera out/iso-ilha-flutuante.mp4 (1080x1920
 node serve.mjs                      # ver ao vivo em http://127.0.0.1:8080/
 ```
 
-A cena é desenhada em 720x1280 (WebGL por software, com antisserrilhado) e ampliada para 1080x1920
-no ffmpeg. A renderização é determinística (tempo por código) e retomável: quadros já gravados em
+A cena é desenhada já em 1080x1920 (WebGL por software, com antisserrilhado; cerca de 6 min para
+24 s). A renderização é determinística (tempo por código) e retomável: quadros já gravados em
 `frames/` são pulados; `--clean` recomeça.
 
 ## Parâmetros

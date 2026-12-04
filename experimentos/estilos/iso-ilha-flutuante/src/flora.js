@@ -198,8 +198,8 @@ export function createFlora(rng, layout) {
   group.update = (t) => {
     for (const c of crowns) {
       // Brisa: 3 ciclos no laco, fase propria por arvore.
-      c.crown.rotation.z = 0.035 * Math.sin(cycles(t, 3) + c.phase);
-      c.crown.rotation.x = 0.025 * Math.sin(cycles(t, 2) + c.phase * 1.7);
+      c.crown.rotation.z = 0.06 * Math.sin(cycles(t, 3) + c.phase);
+      c.crown.rotation.x = 0.04 * Math.sin(cycles(t, 2) + c.phase * 1.7);
     }
   };
   return group;
