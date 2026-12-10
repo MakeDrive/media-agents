@@ -2,25 +2,26 @@
 
 B-roll procedural (sem texto, dígito, logotipo, marca, áudio nem asset de terceiros) do vídeo 002
 (`roteiros/002-*.md`, a queda global de nov/2026). Linguagem **esquema técnico**: diagrama de rede
-em 2D, plano, sobre fundo azul-marinho (`#0B1020`) com grade de planta discreta; visual de painel de
+em 2D, plano, na paleta "papel técnico" do S1 (`../s1-paleta/paleta.js`, D-20261210-2122-f): papel
+quente, traço de tinta, sinais dessaturados e chapados, sem brilho nem gradiente; visual de infográfico/painel de
 operações, sem miniatura de brinquedo (decisão do usuário: o nicho de incidentes não pode lembrar o
 segmento "mini worlds").
 
 - **Regiões** = zonas de cantos arredondados, com cantoneiras. A do meio é a compartilhada.
 - **Gateways** = racks simples (retângulo arredondado + um LED no centro, traço grosso); 9 por região
   (3x3), 27 no total.
-- **Tráfego** = pontos luminosos com brilho e rastro curto, fazendo curva nos caminhos de cantos
+- **Tráfego** = pontos de tinta com rastro curto e fraco, fazendo curva nos caminhos de cantos
   arredondados: entrada de cada rack (porta → espinha → alimentador → rack) e duas faixas por ligação
   entre regiões (uma por sentido).
 - **Anteparos** = barreiras atravessando as ligações, que trincam e se partem.
 - **Medidor** = barra de 10 células; **atualização/reparo** = chip que desliza até a região e deixa a
   marca no canto de cada rack; **vigias** = losango com anel lento sobre as ligações; **guardas** =
-  contorno tracejado e cantoneiras ciano em volta da região.
+  contorno tracejado e cantoneiras verde-petróleo em volta da região.
 
-Estado nunca só por cor: **saudável** = LED ciano cheio e fixo; **sobrecarga** = LED âmbar + anel
-pulsando a 0,8 Hz (+ tremor); **falha** = X vermelho sobre o rack, brilho oscilando a 1 Hz (cosseno,
+Estado nunca só por cor: **saudável** = LED verde-petróleo cheio e fixo; **sobrecarga** = LED ocre + anel
+pulsando a 0,8 Hz (+ tremor); **falha** = X vermelhão sobre o rack, opacidade oscilando a 1 Hz (cosseno,
 sem clarão); **desligado** = LED cinza vazado; **retirado** = hachura diagonal cinza. Defeito latente =
-losango âmbar no canto de cima do rack; marca do chip (atualizado) no canto de baixo.
+losango ocre no canto de cima do rack; marca do chip (atualizado) no canto de baixo.
 
 Movimento fluido: toda troca de estado é rampa suave (cor do LED e do contorno fundem em ~0,3–0,5 s), o
 X de falha se desenha traço a traço, os pulsos sobem e descem por seno (≤ 1 Hz), a falha em cascata é
@@ -34,14 +35,14 @@ depois. Os **18% de baixo** ficam sem ação-chave (`CAPTION_SAFE_FRACTION`; con
 
 | Arquivo (`out/`) | Duração | Quadros | O que se vê (sincronizado com as frases) |
 |---|---|---|---|
-| `01-hook-{9x16,16x9}.mp4` | 10,031 s | 301 | tudo saudável e fluindo; apaga em onda; no escuro acende o losango âmbar e a câmera chega perto |
+| `01-hook-{9x16,16x9}.mp4` | 10,031 s | 301 | tudo saudável e fluindo; apaga em onda; no escuro acende o losango ocre e a câmera chega perto |
 | `02-context-…` | 14,362 s | 431 | câmera abre das entradas da região do meio para o diagrama; a partir de 9,6 s, 22/27 (81%) falham; medidor enche até 8,1 células |
-| `03a-latent-bug-…` | 23,525 s | 706 | chip de julho passa região a região; um rack fica com losango âmbar; zoom; sob carga ele trava (hipótese); bancada com máquina menor passa; meses calmos |
+| `03a-latent-bug-…` | 23,525 s | 706 | chip de julho passa região a região; um rack fica com losango ocre; zoom; sob carga ele trava (hipótese); bancada com máquina menor passa; meses calmos |
 | `03b-maintenance-…` | 10,269 s | 309 | 4 de 27 (~15%) recebem hachura e apagam; folga |
-| `03c-failover-…` | 16,823 s | 505 | tráfego da região 2 vai à compartilhada (normal); no pico, sobrecarga (âmbar) e falhas |
+| `03c-failover-…` | 16,823 s | 505 | tráfego da região 2 vai à compartilhada (normal); no pico, sobrecarga (ocre) e falhas |
 | `04-domino-…` | 15,309 s | 460 | um rack cai, vizinhos sobrecarregam e caem numa onda contínua; orbe de falha empurra o anteparo, que trinca e se parte; a falha passa às outras regiões |
 | `05-recovery-…` | 18,485 s | 555 | racks religam e são derrubados de novo pela fila (3 vezes); chip de reparo por lotes (região 0, região 1, meia região 2, outra meia); ficam saudáveis; tráfego vira envelopes estilizados |
-| `06-lesson-…` | 22,349 s | 671 | losango âmbar; bancada passa no teste; máquina cresce (capacidade); vigias; guardas e anteparos; teste de failover sob pico com escudo; tudo saudável |
+| `06-lesson-…` | 22,349 s | 671 | losango ocre; bancada passa no teste; máquina cresce (capacidade); vigias; guardas e anteparos; teste de failover sob pico com escudo; tudo saudável |
 
 Todos: 30 fps (quadros = teto de duração × 30), H.264 yuv420p, `+faststart`, sem áudio, < 12 MB.
 9:16 = 1080x1920 (regiões empilhadas, coluna da direita para medidor e bancada); 16:9 = 1920x1080
