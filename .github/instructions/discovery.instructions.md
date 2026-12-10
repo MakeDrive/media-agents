@@ -49,6 +49,8 @@
 
 **Leitura de Claude (julgamento, não dado):** P1 é a hipótese de maior demanda e a de maior concorrência e risco de política. Pode servir como motor de audiência e de sinal de tendência (cadência diária mostra rápido o que funciona) alimentando P2, mas isso só vale se algum formato diário pequeno mostrar outlier. Sem esse dado, não recomendo P1 como base.
 
+| F20 | Google Trends Explore (mundo, 12 meses): "outage" teve pico 100 na semana de 08/11/2026, coincidente com a onda de quedas de 12–17/11 (Microsoft 365, FAA, Workday, Chase, Apple); "data breach" tem cauda longa de buscas "Breakout" por empresa (FBI, Revolut, Capcom, Chase, TikTok, DoorDash) e demanda perene de explicação (+50–70%); "postmortem" é contaminado pelo sentido médico no sul da Ásia | `pesquisas/descoberta-google-trends.md`, dados em `pesquisas/trends/explore-2026-12-10/` | P2 tem demanda de busca puxada por evento; formato de reação rápida + explicador perene; propriedade (web × YouTube) a confirmar |
+
 ### Como transformar hipótese em dado (próximos passos de pesquisa)
 1. 1of10 (grátis) em inglês, nos termos: "outage explained", "postmortem", "data breach explained", "AI failure", "bug that cost", "engineering mistake": canais pequenos com vídeos acima da mediana (views ÷ mediana ≥ 3), formato, duração, se há narração/texto em tela.
 2. Mesmo teste para "my mistake / what I learned / lessons" em tecnologia (P3), para ver se há demanda por experiência pessoal sem rosto.

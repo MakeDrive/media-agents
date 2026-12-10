@@ -28,3 +28,23 @@ Ação: abrir trends.google.com/explore, escolher "Todo o mundo", "12 meses", pr
 ## Limites (o que este método não prova)
 - Tendência de busca no Google não é demanda de vídeo no YouTube. Para isso, usar o Explore com a propriedade YouTube e, depois, canais-modelo (1of10/TubeLab).
 - O feed "Trending now" é dominado por esporte e entretenimento; tecnologia é minoria. A cobertura diária de tecnologia precisa de outras fontes além do Trends.
+
+## Explore do usuário — "data breach" × "postmortem" × "outage" (Mundo, 10/12/2025–10/12/2026)
+Dados brutos em `pesquisas/trends/explore-2026-12-10/` (série semanal, por região, consultas e assuntos principais e em alta). Índice relativo 0–100 entre os três termos, não volume. **A propriedade (Pesquisa na Web ou do YouTube) não veio no arquivo: confirmar com o usuário.**
+
+| Termo | Média semanal | Pico | Leitura |
+|---|---|---|---|
+| outage | 13,6 | **100 na semana de 08/11/2026** (55 na seguinte) | demanda puxada por evento: some e explode com incidente grande |
+| postmortem | 22,0 | 29 (14/06/2026) | **contaminado**: Índia 93, Bangladesh 96, Nepal 90, Paquistão 83 = "post-mortem" médico (autópsia). Não mede o tema de software; sai da lista |
+| data breach | 1,9 | 7 (27/09/2026) | baixo no índice comparado, mas com cauda longa de buscas por empresa (abaixo) |
+
+- **Pico de "outage" confirmado como evento real:** a semana de 08/11 contém a onda de quedas de 12 a 17/11/2026 (Microsoft 365 por bug latente na rede, sistema da FAA, Workday, Chase, Apple após atualização interna), segundo [TechRepublic](https://www.techrepublic.com/article/news-november-2026-tech-outages-timeline/), [WLOS](https://wlos.com/news/nation-world/list-a-wave-of-outages-hits-us-companies-and-government-systems-in-a-matter-of-days-faa-bank-microsoft) e [Outage Atlas](https://guptadeepak.com/outage-week-november-2026/). Fontes não apontam causa comum.
+- **"data breach" vive de nome de empresa:** consultas em alta "Breakout" (crescimento > 5.000%): FBI, Revolut, Capcom, Chase, TikTok, DoorDash, Accenture, SBI, Woolworths, Mercor, Jagex/RuneScape, FIFA; "openai data breach" +300% (valor 13). Assunto em alta: o grupo ShinyHunters. Cada vazamento é uma pauta com data.
+- **Demanda perene de explicação:** "what is a data breach" (24, +70%), "data breach meaning" (14, +70%), "what to do after a data breach" (6, +50%), "data breach lawsuit" (23). Bom para vídeo evergreen.
+- **Onde cada termo pesa (participação entre os três, por país):** EUA 88 / Canadá 84 / Reino Unido 77 / Austrália 84 em "outage"; "data breach" pesa mais em Vietnã 22, França 20, Singapura 18, Itália 16, Alemanha 15.
+
+### Conclusões para o Pilar 2 (evidência, confiança média)
+1. **P2 tem demanda de busca real, mas puxada por evento:** o formato certo é reação rápida (24–72 h após uma queda ou vazamento grande), não calendário fixo. Isso casa com a coleta diária do "Trending now".
+2. **Dois formatos com sinal:** (a) "o que aconteceu com X" a cada vazamento ou queda grande (nome da empresa no título); (b) explicador perene "what to do after a data breach".
+3. **Usar "outage" e "data breach" (com nome de empresa) como termos de monitoramento; descartar "postmortem".**
+4. **Ainda não prova demanda de vídeo:** falta confirmar se a série é do YouTube e ver canais que já fazem isso (1of10/TubeLab).
