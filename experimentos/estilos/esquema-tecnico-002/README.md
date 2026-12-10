@@ -1,0 +1,78 @@
+# Esquema Técnico 002 (estilo `esquema-tecnico-002`)
+
+B-roll procedural (sem texto, dígito, logotipo, marca, áudio nem asset de terceiros) do vídeo 002
+(`roteiros/002-*.md`, a queda global de nov/2026). Linguagem **esquema técnico**: diagrama de rede
+em 2D, plano, sobre fundo azul-marinho (`#0B1020`) com grade de planta discreta; visual de painel de
+operações, sem miniatura de brinquedo (decisão do usuário: o nicho de incidentes não pode lembrar o
+segmento "mini worlds").
+
+- **Regiões** = zonas retangulares contornadas, com cantoneiras. A do meio é a compartilhada.
+- **Gateways** = racks (retângulos com ranhuras) com LED de estado; 12 por região, 36 no total.
+- **Tráfego** = pontos luminosos em linhas finas: entrada de cada rack (porta → espinha → alimentador →
+  rack) e duas faixas por ligação entre regiões (uma por sentido).
+- **Anteparos** = barreiras atravessando as ligações, que trincam e se partem.
+- **Medidor** = barra de 10 células; **atualização/reparo** = chip que desliza até a região e deixa a
+  marca no canto de cada rack; **vigias** = losango com anel lento sobre as ligações; **guardas** =
+  contorno tracejado e cantoneiras ciano em volta da região.
+
+Estado nunca só por cor: **saudável** = LED ciano cheio e fixo; **sobrecarga** = LED âmbar + anel
+pulsando a 0,8 Hz (+ tremor); **falha** = X vermelho sobre o rack, brilho oscilando a 1 Hz (cosseno,
+sem clarão); **desligado** = LED cinza vazado; **retirado** = hachura diagonal cinza. Defeito latente =
+losango âmbar pequeno no canto do rack.
+
+Premissas de produção: ninguém em câmera; narração por voz sintética com legenda em inglês queimada
+depois. Os **18% de baixo** ficam sem ação-chave (`CAPTION_SAFE_FRACTION`; conferir com `--guides`).
+
+## Clipes (um por batida da narração; duração = narração)
+
+| Arquivo (`out/`) | Duração | Quadros | O que se vê (sincronizado com as frases) |
+|---|---|---|---|
+| `01-hook-{9x16,16x9}.mp4` | 10,031 s | 301 | tudo saudável e fluindo; apaga em onda; no escuro acende o losango âmbar e a câmera chega perto |
+| `02-context-…` | 14,362 s | 431 | câmera abre das entradas da região do meio para o diagrama; a partir de 9,6 s, 30/36 (83%) falham; medidor enche até 8,3 células |
+| `03a-latent-bug-…` | 23,525 s | 706 | chip de julho passa região a região; um rack fica com losango âmbar; zoom; sob carga ele trava (hipótese); bancada com máquina menor passa; meses calmos |
+| `03b-maintenance-…` | 10,269 s | 309 | 5 de 36 (~14%) recebem hachura e apagam; folga |
+| `03c-failover-…` | 16,823 s | 505 | tráfego da região 2 vai à compartilhada (normal); no pico, sobrecarga (âmbar) e falhas |
+| `04-domino-…` | 15,309 s | 460 | um rack cai, vizinhos sobrecarregam e caem um a um; orbe de falha empurra o anteparo, que trinca e se parte; a falha passa às outras regiões |
+| `05-recovery-…` | 18,485 s | 555 | racks religam e são derrubados de novo pela fila (3 vezes); chip de reparo por lotes (região 0, região 1, meia região 2, outra meia); ficam saudáveis; tráfego vira envelopes estilizados |
+| `06-lesson-…` | 22,349 s | 671 | losango âmbar; bancada passa no teste; máquina cresce (capacidade); vigias; guardas e anteparos; teste de failover sob pico com escudo; tudo saudável |
+
+Todos: 30 fps (quadros = teto de duração × 30), H.264 yuv420p, `+faststart`, sem áudio, < 12 MB.
+9:16 = 1080x1920 (regiões empilhadas, coluna da direita para medidor e bancada); 16:9 = 1920x1080
+(regiões lado a lado, faixa de cima para medidor e bancada).
+
+## Como renderizar
+
+Pré-requisitos: Node 20+, `ffmpeg`, pacote `playwright` com Chromium (local ou global). Sem
+dependência npm (canvas 2D puro).
+
+```bash
+node render.mjs --clip 01-hook --aspect 9x16                 # -> out/01-hook-9x16.mp4
+node render.mjs --all                                        # os 8 clipes nas duas proporções
+node render.mjs --all --durations-file <tempos.json>          # durações lidas de batidas[].id/duracao
+node render.mjs --clip 04-domino --aspect 16x9 --duration 16  # outra duração: estica só as fases calmas
+node render.mjs --clip 06-lesson --stills 2,9,18 --stills-dir /tmp/x --scale 0.5 --guides
+node serve.mjs   # ao vivo: http://127.0.0.1:8080/esquema-tecnico-002/index.html?clip=04-domino&aspect=16x9
+```
+
+Duração: o padrão é a nominal de `src/config.js` (= narração). Com outra duração, `warpTime`
+(`src/clips.js`) reparte a diferença só pelas janelas calmas de cada clipe; o movimento nunca fica mais
+lento. Custo: ~0,08 s/quadro (todos os clipes, as duas proporções em paralelo, em poucos minutos).
+
+## Organização
+
+- `src/config.js`: clipes e durações, proporção/resolução, faixa de legenda, paleta.
+- `src/layout.js`: geometria em pixels (zonas, racks e caminhos de entrada, ligações, bancada, medidor).
+- `src/clips.js`: linha do tempo pura de cada clipe (t → estado) e `warpTime`.
+- `src/draw.js`: primitivas de desenho (grade, zona, rack, pacote, chip, anteparo, orbe, medidor).
+- `src/scene.js`: contexto dos clipes, câmera 2D e ordem de desenho por quadro.
+- `src/anim.js`: rampas, easings, pisca suave e sorteio por índice.
+
+## Dívida DRY registrada
+
+- **Reusado sem cópia**: `iso-ilha-flutuante/src/loop.js` (`numParam`, `makeRng`), importado por caminho
+  relativo (o `serve.mjs` serve `experimentos/estilos/`).
+- **Copiado e adaptado** (dívida): `render.mjs` (captura Playwright + encode ffmpeg) e `serve.mjs` vêm do
+  harness do `iso-ilha-flutuante`. Resolver na pendência "extrair harness comum" de
+  `processos/pipeline-de-video-procedural.md`.
+- História: a pasta nasceu como `incidente-datacenter` (diorama isométrico pastel, descartado pelo
+  usuário) e foi renomeada; o código 3D saiu.

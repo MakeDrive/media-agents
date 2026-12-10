@@ -1,12 +1,12 @@
 /**
- * Servidor estatico minimo do "incidente-datacenter" (node serve.mjs [porta])
+ * Servidor estatico minimo do "esquema-tecnico-002" (node serve.mjs [porta])
  * e usado pelo render.mjs para servir a pagina ao Chromium.
  *
  * Fluxo de dados: `startServer(porta)` serve a pasta PAI (experimentos/estilos/)
- * para que a pagina importe modulos do harness isometrico
- * (../iso-ilha-flutuante/src/loop.js e materials.js) sem copia-los. Pastas
+ * para que a pagina importe o loop.js do harness isometrico
+ * (../iso-ilha-flutuante/src/loop.js) sem copia-lo. Pastas
  * out/ e frames/ (videos e quadros) e node_modules alheios nao sao servidos.
- * Devolve { server, port }; a pagina fica em /incidente-datacenter/index.html.
+ * Devolve { server, port }; a pagina fica em /esquema-tecnico-002/index.html.
  */
 
 import http from 'node:http';

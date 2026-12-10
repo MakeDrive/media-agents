@@ -1,11 +1,11 @@
 /**
- * Renderizacao deterministica dos clipes do "incidente-datacenter" (B-roll do
- * video 002): abre index.html?capture=1 no Chromium (WebGL por software),
+ * Renderizacao deterministica dos clipes do "esquema-tecnico-002" (B-roll do
+ * video 002): abre index.html?capture=1 no Chromium (canvas 2D),
  * pede cada quadro com window.renderFrame(t) (tempo por codigo), grava PNGs em
  * frames/<clipe>-<proporcao>/ e monta o MP4 com ffmpeg.
  *
  * Fluxo de dados: serve.mjs serve experimentos/estilos/ -> Playwright carrega
- * /incidente-datacenter/index.html?clip=..&aspect=.. -> renderFrame(t) devolve
+ * /esquema-tecnico-002/index.html?clip=..&aspect=..&duration=.. -> renderFrame(t) devolve
  * PNG base64 -> frames/... -> ffmpeg (H.264 yuv420p, faststart, sem audio)
  * -> out/<clipe>-<9x16|16x9>.mp4. Retomavel: quadros existentes sao pulados.
  *
@@ -13,8 +13,12 @@
  *   node render.mjs --clip 01-hook --aspect 9x16       # um clipe
  *   node render.mjs --all [--aspect 16x9]              # todos (uma ou as duas proporcoes)
  *   node render.mjs --clip 04-domino --stills 2,6,10 --stills-dir /tmp/x   # so quadros soltos
- * Opcoes: --scale 0.5 (rascunho), --limit N, --clean, --crf N.
+ * Opcoes: --scale 0.5 (rascunho), --limit N, --clean, --crf N, --guides,
+ *   --duration S (so com --clip; padrao = duracao da narracao em src/config.js),
+ *   --durations-file tempos.json (le batidas[].id/duracao; vale para --all).
+ * Quadros = ceil(duracao * 30): o clipe nunca fica mais curto que a narracao.
  * Harness copiado/adaptado de iso-ilha-flutuante/render.mjs (divida DRY no README).
+ * Sem WebGL: o Chromium so precisa do canvas 2D.
  */
 
 import fs from 'node:fs';
@@ -23,9 +27,8 @@ import { createRequire } from 'node:module';
 import { spawnSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { PAGE, startServer } from './serve.mjs';
+import { CLIPS } from './src/config.js'; // fonte unica das duracoes nominais
 
-// Igual a src/config.js > CLIPS (duracao em segundos de cada batida do roteiro).
-const CLIPS = { '01-hook': 8, '02-context': 12, '03a-latent-bug': 8, '03b-maintenance': 8, '03c-failover': 10, '04-domino': 12, '05-phishing': 8, '06-lesson': 10 };
 const ASPECTS = { '9x16': [1080, 1920], '16x9': [1920, 1080] };
 const FPS = 30;
 const DEFAULT_CRF = 20;
@@ -56,12 +59,26 @@ function loadPlaywright() {
   }
 }
 
+/** Duracao de cada clipe: --duration (um clipe), --durations-file, ou a nominal de config.js. */
+function durationOf(clip) {
+  if (args.duration !== undefined && !args.all) return Number(args.duration);
+  if (args['durations-file']) {
+    const data = JSON.parse(fs.readFileSync(String(args['durations-file']), 'utf8'));
+    const hit = (data.batidas || []).find((b) => b.id === clip);
+    if (hit && Number.isFinite(Number(hit.duracao))) return Number(hit.duracao);
+  }
+  return CLIPS[clip];
+}
+
+/** Quadros inteiros que cobrem a duracao (teto; folga numerica de 1e-6). */
+const frameCount = (dur) => Math.ceil(dur * FPS - 1e-6);
+
 async function openPage(browser, port, clip, aspect, scale) {
   const [w, h] = ASPECTS[aspect];
   const page = await browser.newPage({ viewport: { width: Math.round(w * scale), height: Math.round(h * scale) } });
   page.on('pageerror', (e) => console.error('pageerror:', e.message));
   const guides = args.guides ? '&guides=1' : '';
-  await page.goto(`http://127.0.0.1:${port}${PAGE}?capture=1&clip=${clip}&aspect=${aspect}&scale=${scale}&fps=${FPS}${guides}`);
+  await page.goto(`http://127.0.0.1:${port}${PAGE}?capture=1&clip=${clip}&aspect=${aspect}&scale=${scale}&fps=${FPS}&duration=${durationOf(clip)}${guides}`);
   await page.waitForFunction(() => window.experimentReady === true, null, { timeout: 60000 });
   return page;
 }
@@ -85,7 +102,7 @@ async function renderClip(browser, port, clip, aspect, scale) {
   const framesDir = path.join(ROOT, 'frames', `${clip}-${aspect}`);
   if (args.clean) fs.rmSync(framesDir, { recursive: true, force: true });
   fs.mkdirSync(framesDir, { recursive: true });
-  const total = Math.round(CLIPS[clip] * FPS);
+  const total = frameCount(durationOf(clip));
   const limit = Math.min(total, Number(args.limit) || total);
   const started = Date.now();
   for (let i = 0; i < limit; i++) {
@@ -124,7 +141,7 @@ async function main() {
   const scale = Math.min(1, Math.max(0.25, Number(args.scale) || 1));
   const { chromium } = loadPlaywright();
   const { server, port } = await startServer(0);
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
   try {
     for (const c of clips) for (const a of aspects) await renderClip(browser, port, c, a, scale);
   } finally {
