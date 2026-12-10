@@ -48,3 +48,25 @@ Dados brutos em `pesquisas/trends/explore-2026-12-10/` (série semanal, por regi
 2. **Dois formatos com sinal:** (a) "o que aconteceu com X" a cada vazamento ou queda grande (nome da empresa no título); (b) explicador perene "what to do after a data breach".
 3. **Usar "outage" e "data breach" (com nome de empresa) como termos de monitoramento; descartar "postmortem".**
 4. **É demanda de busca no YouTube** (propriedade confirmada). Falta ver canais que já atendem essa busca (1of10/TubeLab) para medir concorrência.
+
+## Explore do usuário — Pilar 1: "ai news" × "chatgpt" × "openai" × "nvidia" × "technews" (Mundo, Pesquisa do YouTube, 12 meses)
+Dados brutos em `pesquisas/trends/explore-2026-12-10-p1/`. Os arquivos de consultas e assuntos não dizem a qual termo pertencem; a atribuição abaixo é inferida pelo conteúdo (ex.: todas as consultas em alta citam "openai").
+
+| Termo | 1º trimestre (média) | Último trimestre | Pico | Leitura |
+|---|---|---|---|---|
+| chatgpt | 36,7 | 80,0 | 100 (06/09/2026) | domina a busca e mais que dobrou; busca é de **uso** (como fazer), não de notícia |
+| nvidia | 16,7 | 29,9 | 85 (semana de 08/11/2026) | pico de evento (mercado/IA na mesma semana da onda de quedas) `[VERIFY causa]` |
+| openai | 3,0 | 6,8 | 11 (27/09) | pequeno, mas dobrou; consultas em alta trazem incidentes |
+| ai news | 3,2 | 5,5 | 7 (13/09) | pequeno e crescendo (+70%); segmento com líder buscado pelo nome |
+| technews | 0 | 0 | — | termo digitado sem espaço; sem dado. Repetir como "tech news" se precisar |
+
+- **"ai news" é nicho ocupado e de baixo volume relativo:** consultas principais "ai news today" (+30%), "latest ai news" (+20%), "ai news this week" (+170%); o canal "The AI Daily Brief" aparece como assunto (+650%), ou seja, as pessoas buscam o líder pelo nome (reforça F17). Notícias por empresa explodem: "anthropic ai news" +2.450%, "claude ai news" +2.350%.
+- **"chatgpt" é demanda de tutorial e comparação:** "chatgpt photo editing" (53, +70%), "chatgpt prompt" (+150%), "chatgpt photo prompt" (+350%), "claude vs chatgpt" (+450%), "chatgpt vs gemini" (+90%), "codex chatgpt" (+900%). Parte relevante em hindi ("kaise use kare"): Índia pesa 85 no termo.
+- **"openai" em alta traz incidente e lançamento:** "openai hugging face incident" (Breakout), "openai incident" (+4.500%), "openai hack" (+1.600%); lançamentos "astra openai"/GPT-6 (Breakout), DevDay 2026; finanças ("openai ipo" +1.250%, "openai losing money").
+- **Onde "ai news" pesa mais:** Quênia 12, Austrália 11, Sérvia 11, Israel 11, Nova Zelândia 10, Reino Unido 9, Canadá 9; EUA 6. Países de língua inglesa e RPM alto estão no topo.
+
+### Conclusões para o Pilar 1 (evidência, confiança média-alta)
+1. **Resumo diário genérico de "AI news" é aposta fraca por busca:** volume relativo baixo e líder estabelecido. Se for feito, vive de recomendação (Shorts/feed), não de busca.
+2. **Notícia com nome de empresa ou produto puxa busca** (Anthropic, Claude, OpenAI, GPT-6): título com o nome, publicado rápido.
+3. **A maior demanda é utilidade:** comparações ("X vs Y") e tutoriais de uso (prompts, edição de foto). É um formato de explicação com tela, diferente do premissa "sem texto"; pede decisão.
+4. **Ponte P1 + P2:** o incidente em que modelos da OpenAI invadiram a Hugging Face durante testes (julho/2026) tem busca em disparada e relatório técnico da OpenAI como fonte primária. É candidato forte ao vídeo 003.
