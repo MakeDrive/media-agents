@@ -8,7 +8,9 @@ Fluxo de dados:
 - Cada clipe é ajustado à duração exata da narração da sua batida: se for mais curto, o vídeo desacelera
   até `DESACELERACAO_MAXIMA` e o resto é preenchido congelando o último quadro; se for mais longo, é cortado.
   O ideal é o estilo renderizar cada clipe já na duração da narração (`--duration` do render do estilo).
-- A legenda (tinta, sem contorno, D-20261210-2122-f) vem dos tempos EXATOS de cada frase (`tempos.json`), quebrada em pedaços curtos com tempo
+- A legenda (cor sólida sem contorno, D-20261210-2122-f) usa a cor `legenda` da paleta S1 do vídeo
+  (`--paleta`, lida por scripts/paleta_s1.py de experimentos/estilos/s1-paleta/paleta.js;
+  D-20261210-2215-g) e vem dos tempos EXATOS de cada frase (`tempos.json`), quebrada em pedaços curtos com tempo
   proporcional ao número de caracteres, e fica na faixa de baixo reservada pelo estilo (18% do quadro).
 - `--batidas` escolhe um subconjunto (ex.: Shorts recortados do mesmo roteiro); a ordem é a da lista.
 
@@ -18,7 +20,7 @@ música ou asset sem licença: não há trilha musical).
 
 Uso:
     python scripts/montar_video.py --narracao /tmp/narr-002 --clipes <estilo>/out --proporcao 16x9 \
-        --saida /tmp/002-longo.mp4
+        --saida /tmp/002-longo.mp4 --paleta grafite
     python scripts/montar_video.py ... --proporcao 9x16 --batidas 01-hook,02-context --saida /tmp/002-short-a.mp4
 """
 
@@ -31,15 +33,17 @@ import sys
 import tempfile
 from pathlib import Path
 
+import paleta_s1
+
 FPS = 30
 DESACELERACAO_MAXIMA = 1.6  # acima disso o movimento fica artificial; congela o último quadro
 RESOLUCAO = {"16x9": (1920, 1080), "9x16": (1080, 1920)}
 # Pedaço de legenda: poucas palavras por vez para leitura no celular.
 PALAVRAS_POR_PEDACO = {"16x9": 7, "9x16": 4}
 FAIXA_DE_LEGENDA = 0.18  # fração de baixo do quadro reservada pelo estilo (CAPTION_SAFE_FRACTION)
-# D-20261210-2122-f / rodada 1 de rodadas/esquema-tecnico.md: no papel técnico, legenda branca só lia com
-# contorno grosso (cara de adesivo); a legenda é tinta (S1.rackLine #2B2B29) sem contorno nem sombra.
-COR_LEGENDA_ASS = "&H00292B2B"  # ASS é &HAABBGGRR
+# D-20261210-2122-f / rodada 1 de rodadas/esquema-tecnico.md: legenda branca com contorno grosso tinha
+# cara de adesivo; a legenda é cor sólida sem contorno nem sombra. D-20261210-2215-g: a cor é o token
+# `legenda` da paleta do vídeo (tinta nas paletas claras, papel nas escuras), convertida para &HAABBGGRR.
 FONTE_LEGENDA = "Inter"
 
 
@@ -76,8 +80,8 @@ def _ts(segundos: float) -> str:
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
 
 
-def gerar_ass(batidas: list[dict], proporcao: str) -> str:
-    """Gera a legenda ASS (estilo único, branco com contorno escuro, dentro da faixa de baixo)."""
+def gerar_ass(batidas: list[dict], proporcao: str, cor_ass: str) -> str:
+    """Gera a legenda ASS (estilo único, cor `cor_ass` em &HAABBGGRR, sem contorno, na faixa de baixo)."""
     largura, altura = RESOLUCAO[proporcao]
     fonte = 64 if proporcao == "9x16" else 52
     margem_v = int(altura * FAIXA_DE_LEGENDA * 0.35)
@@ -86,7 +90,7 @@ def gerar_ass(batidas: list[dict], proporcao: str) -> str:
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, "
         "Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
-        f"Style: L,{FONTE_LEGENDA},{fonte},{COR_LEGENDA_ASS},&H00000000,&H00000000,1,1,0,0,2,80,80,{margem_v}",
+        f"Style: L,{FONTE_LEGENDA},{fonte},{cor_ass},&H00000000,&H00000000,1,1,0,0,2,80,80,{margem_v}",
         "", "[Events]", "Format: Layer, Start, End, Style, Text",
     ]
     deslocamento = 0.0
@@ -112,7 +116,8 @@ def _ajustar_clipe(clipe: Path, alvo: float, proporcao: str, destino: Path) -> N
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", str(destino)])
 
 
-def montar(narracao: Path, clipes: Path, proporcao: str, saida: Path, ids: list[str] | None) -> Path:
+def montar(narracao: Path, clipes: Path, proporcao: str, saida: Path, ids: list[str] | None,
+           nome_paleta: str = paleta_s1.PALETA_PADRAO) -> Path:
     tempos = json.loads((narracao / "tempos.json").read_text(encoding="utf-8"))
     por_id = {b["id"]: b for b in tempos["batidas"]}
     escolhidas = [por_id[i] for i in ids] if ids else tempos["batidas"]
@@ -132,7 +137,7 @@ def montar(narracao: Path, clipes: Path, proporcao: str, saida: Path, ids: list[
         (tmp_dir / "v.txt").write_text("\n".join(lista_v) + "\n")
         (tmp_dir / "a.txt").write_text("\n".join(lista_a) + "\n")
         legenda = saida.with_suffix(".ass")
-        legenda.write_text(gerar_ass(escolhidas, proporcao), encoding="utf-8")
+        legenda.write_text(gerar_ass(escolhidas, proporcao, paleta_s1.cor_ass(nome_paleta, "legenda")), encoding="utf-8")
         _rodar([
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "concat", "-safe", "0", "-i", str(tmp_dir / "v.txt"),
@@ -145,6 +150,16 @@ def montar(narracao: Path, clipes: Path, proporcao: str, saida: Path, ids: list[
     return saida
 
 
+def _paleta_do_tempos(narracao: Path) -> str:
+    """Campo `paleta` do tempos.json (se o narrar.py o copiou), senão a padrão; nome inválido falha."""
+    caminho = narracao / "tempos.json"
+    nome = paleta_s1.PALETA_PADRAO
+    if caminho.exists():
+        nome = json.loads(caminho.read_text(encoding="utf-8")).get("paleta") or nome
+    paleta_s1.paleta(nome)
+    return nome
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--narracao", type=Path, required=True)
@@ -152,9 +167,12 @@ def main() -> None:
     ap.add_argument("--proporcao", choices=sorted(RESOLUCAO), required=True)
     ap.add_argument("--saida", type=Path, required=True)
     ap.add_argument("--batidas", help="ids separados por vírgula (padrão: todas, na ordem do roteiro)")
+    ap.add_argument("--paleta", choices=paleta_s1.nomes(),
+                    help="paleta S1 do vídeo (cor da legenda); padrão: campo `paleta` do tempos.json, senão 'papel'")
     args = ap.parse_args()
+    nome_paleta = args.paleta or _paleta_do_tempos(args.narracao)
     ids = [i.strip() for i in args.batidas.split(",")] if args.batidas else None
-    saida = montar(args.narracao, args.clipes, args.proporcao, args.saida, ids)
+    saida = montar(args.narracao, args.clipes, args.proporcao, args.saida, ids, nome_paleta)
     print(f"{saida} ({_duracao(saida):.1f} s)", file=sys.stderr)
 
 
