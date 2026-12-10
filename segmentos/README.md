@@ -4,7 +4,7 @@ Cada segmento é um negócio de conteúdo separado: **canal próprio nas 3 redes
 
 | Segmento | Canal (nome a confirmar pelo usuário) | O que publica | Visual | Doc |
 |---|---|---|---|---|
-| S1 Tech: incidentes e notícias | a definir (fora do universo "ilha") | P1 acontecimentos de tech/IA/internet, P2 incidentes reais explicados, P3 experiências reais do usuário em tech | "esquema técnico": fundo escuro, diagrama de rede, painel de operações | `segmentos/s1-tech.md` |
-| S2 Mini Worlds | a definir | loops e micro-histórias de mundos em miniatura (isométrico, 32 bits, synthwave, voxel, parallax) | os estilos de `experimentos/estilos/` em miniatura | `segmentos/s2-mini-worlds.md` |
+| S1 Tech: incidentes e notícias | **The Root Cause** (`@TheRootCause`, D-20261210-2040-d) | P1 acontecimentos de tech/IA/internet, P2 incidentes reais explicados, P3 experiências reais do usuário em tech | "esquema técnico": fundo escuro, diagrama de rede, painel de operações | `segmentos/s1-tech.md` |
+| S2 Mini Worlds | **Mini World Loops** (`@MiniWorldLoops`, D-20261210-2040-d) | loops e micro-histórias de mundos em miniatura (isométrico, 32 bits, synthwave, voxel, parallax) | os estilos de `experimentos/estilos/` em miniatura | `segmentos/s2-mini-worlds.md` |
 
 Por enquanto só existem estes dois (D-20261210-2034-c). Novo segmento só entra aqui com Discovery própria (RN-MID-17) e linha própria.
