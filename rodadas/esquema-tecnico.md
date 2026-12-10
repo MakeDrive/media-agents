@@ -12,3 +12,9 @@ Log append-only das rodadas (método da skill `refinar-design-de-telas`, adaptad
 **Trade-offs aceitos (novos):** o "apagão" do 01-hook agora desbota para o papel em vez de escurecer; o losango ocre perde destaque.
 **Pendente:** 003 e cartões de fonte na paleta nova (em re-render); próxima rodada: ponto vermelho sob o X do rack com falha (poluído em tamanho pequeno), bancada pequena no 9:16.
 **Prova:** 002 re-renderizado (16 clipes, EXIT 0, ffprobe ok) · commits a5871bb, f327bed, 267e294 (estilo) e o desta legenda
+
+## Rodada 2 — 2026-12-10 — "Varie a paleta"
+**Correções:** família de 4 paletas com as mesmas chaves (papel, grafite, planta, kraft) em `s1-paleta/paleta.js`, uma por vídeo em rodízio, tons por região e cor de legenda por paleta (D-20261210-2215-g); 7 cores de estado abaixo de 3:1 corrigidas no próprio arquivo e guardadas por teste (`tests/scripts/test_paleta_s1.py`, 23 verdes); leitor Python único `scripts/paleta_s1.py` usado pelo cartão de fonte e pela montagem.
+**Medição:** folhas `dc/paletas-4x.png` e `dc/paletas-4x-estados.png` (4 paletas × quadros-chave), contato do 003 em planta; quadros das montagens finais conferidos.
+**Pendente (próxima rodada):** no 003 16:9 o ícone do servidor de pacotes encosta na faixa de legenda; o quadro de notas esmaecido vira bloco acinzentado na planta; 003 denso em 9:16; ponto sob o X do rack com falha.
+**Prova:** 002 em grafite (16 clipes) e 003 em planta (16 clipes), 8 cartões; montagens 002 (168,7 s + 3 Shorts) e 003 (228,3 s + 3 Shorts) enviadas ao usuário.
