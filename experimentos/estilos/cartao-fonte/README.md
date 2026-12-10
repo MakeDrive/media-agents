@@ -3,12 +3,16 @@
 Cena em que a narração lê e comenta um trecho da **fonte primária oficial** (D-20261210-2105-e;
 exceção de comentário da RN-MID-05). Composição:
 
-- **Fundo**: laço calmo do esquema técnico em "papel técnico" (papel quente, traço de tinta, sem
-  brilho nem neon; D-20261210-2122-f) = 9 s saudáveis do `02-context` do `esquema-tecnico-002`, em
+- **Paleta**: uma das 4 do S1 (`papel`, `grafite`, `planta`, `kraft`; D-20261210-2215-g), a do vídeo
+  do cartão: `--paleta` ou, por padrão, o campo `paleta` de `roteiros/narracao/<vídeo>.json` (002 =
+  grafite, 003 = planta).
+- **Fundo**: laço calmo do esquema técnico NA MESMA paleta (sem brilho nem neon; D-20261210-2122-f)
+  = 9 s saudáveis do `02-context` do `esquema-tecnico-002`, em
   câmera lenta quando a narração é mais longa (mistura de quadros, sem tranco), levemente desfocado
-  (sigma 4) e quase sem escurecer (94%), para o papel continuar claro.
-- **Cores**: todas vêm de `../s1-paleta/paleta.js` (objeto `S1`: `paper`, `paperShadow`, `highlight`,
-  `frameBar`, `frameText`, `off`, `hatch`), lido pelo `renderiza.py`; nenhum literal de cor próprio.
+  (sigma 4) e quase sem escurecer (94%). Arquivo: `fundo/esquema-calmo-<paleta>-<aspecto>.mp4`.
+- **Cores**: todas vêm de `../s1-paleta/paleta.js` (`paper`, `paperShadow`, `highlight`, `frameBar`,
+  `frameText`, `off`, `hatch` da paleta escolhida), lidas por `scripts/paleta_s1.py` (parser único,
+  também usado pela montagem); nenhum literal de cor próprio.
 - **Frente**: recorte da fonte (só o parágrafo do trecho, nunca a página) numa moldura de documento:
   cantos arredondados, sombra suave, barra de cima com a **origem** em texto pequeno (centrada, para
   continuar à vista no zoom do 9:16). Entra deslizando e aparecendo (1 s, ease-out), aproxima devagar
@@ -51,20 +55,20 @@ node captura.mjs --so 05b-source-hf            # só a página web
 python3 renderiza.py --tempos 002=<narr-002>/tempos.json --tempos 003=<narr-003>/tempos.json
 python3 renderiza.py --tempos 002=... --so 03d-source-timeline --aspecto 9x16
 python3 renderiza.py --tempos 002=... --so 02b-source-report --stills 2,6,12 --stills-dir /tmp/x --guias
+python3 renderiza.py --tempos 002=... --paleta kraft         # força uma paleta (padrão: a do roteiro)
 ```
 
 `cartoes.json` é a fonte única dos cartões: origem mostrada, PDF/URL, início e fim do recorte, trecho
 exato a destacar e as palavras-chave da narração que marcam início e fim da varredura. Narração sem a
 palavra-chave: aviso no log e o destaque vai por proporção da duração (o cartão sai mesmo assim).
 
-Fundo (`fundo/esquema-calmo-*.mp4`): recortado do `02-context` em papel técnico do `esquema-tecnico-002`
-(a pasta é de outro agente e é re-renderizada; copiar de novo só de um render completo e conferir que o
-trecho escolhido não tem falha):
+Fundo (`fundo/esquema-calmo-<paleta>-<aspecto>.mp4`): recortado do `02-context` do
+`esquema-tecnico-002` renderizado na paleta desejada (conferir que o trecho escolhido não tem falha):
 
 ```bash
-cp ../esquema-tecnico-002/out/02-context-9x16.mp4 /tmp/ctx.mp4
-ffmpeg -ss 0.2 -i /tmp/ctx.mp4 -t 9.0 -an -c:v libx264 -crf 22 -preset slow -pix_fmt yuv420p \
-  -movflags +faststart fundo/esquema-calmo-9x16.mp4     # idem para 16x9
+(cd ../esquema-tecnico-002 && node render.mjs --clip 02-context --aspect 9x16 --paleta planta --out-dir /tmp/ctx)
+ffmpeg -ss 0.2 -i /tmp/ctx/02-context-9x16.mp4 -t 9.0 -an -c:v libx264 -crf 22 -preset slow -pix_fmt yuv420p \
+  -movflags +faststart fundo/esquema-calmo-planta-9x16.mp4     # idem para 16x9
 ```
 
 ## Limites (D-20261210-2105-e, RN-MID-05)

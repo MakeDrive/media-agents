@@ -12,15 +12,18 @@ Fluxo de dados:
       -> duração = ceil(duracao * 30) quadros; início/fim de cada destaque = posição das
          palavras-chave (cartoes.json: destaques[].narracao) dentro das frases, por proporção de
          caracteres
-  + fundo/esquema-calmo-<aspecto>.mp4 (9 s saudáveis do 02-context do esquema-tecnico-002)
+  + fundo/esquema-calmo-<paleta>-<aspecto>.mp4 (9 s saudáveis do 02-context do esquema-tecnico-002,
+    renderizado na mesma paleta do cartão)
       -> ffmpeg: câmera lenta com mistura de quadros, desfoque leve -> rgb24
-  + ../s1-paleta/paleta.js (cores do S1: papel, sombra, barra, texto da barra, marca-texto)
+  + paleta S1 do vídeo (scripts/paleta_s1.py <- ../s1-paleta/paleta.js; `--paleta` ou o campo `paleta`
+    de roteiros/narracao/<vídeo>.json): papel, sombra, barra, texto da barra, marca-texto
   -> composição em numpy/Pillow (moldura + marca-texto + transformação afim por quadro)
   -> ffmpeg H.264 yuv420p +faststart sem áudio -> out/<id>-<9x16|16x9>.mp4
 
 Uso:
   python3 renderiza.py --tempos 002=/caminho/narr-002/tempos.json --tempos 003=/caminho/narr-003/tempos.json
-  opções: --so <id>, --aspecto 9x16|16x9, --stills 2,8,14 --stills-dir DIR (só PNGs soltos), --guias
+  opções: --so <id>, --aspecto 9x16|16x9, --stills 2,8,14 --stills-dir DIR (só PNGs soltos), --guias,
+          --paleta papel|grafite|planta|kraft (força uma paleta para todos os cartões)
 Os 18% de baixo do quadro ficam livres para a legenda queimada (FRACAO_LEGENDA).
 """
 
@@ -29,7 +32,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -39,35 +41,13 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAIZ = Path(__file__).resolve().parent
-PALETA_JS = RAIZ.parent / "s1-paleta" / "paleta.js"  # fonte única das cores do S1 (D-20261210-2122-f)
+# Cores: scripts/paleta_s1.py lê a fonte única experimentos/estilos/s1-paleta/paleta.js (DRY; antes havia
+# um parser próprio aqui). D-20261210-2122-f (sem brilho) e D-20261210-2215-g (uma paleta por vídeo).
+sys.path.insert(0, str(RAIZ.parents[2] / "scripts"))
+import paleta_s1  # noqa: E402  (depende do sys.path acima)
 
-
-def le_paleta(caminho: Path) -> dict[str, tuple[int, int, int, float]]:
-    """Lê o objeto `S1` de paleta.js (chave: '#RRGGBB' ou 'rgba(r,g,b,a)') como (r, g, b, alfa).
-
-    Python não importa módulo JS: lê só os literais de cor do bloco `export const S1 = {...}`.
-    Cor ausente ou formato desconhecido falha explícito (sem cor reserva escondida).
-    """
-    texto = caminho.read_text(encoding="utf-8")
-    bloco = re.search(r"export const S1 = \{(.*?)\};", texto, re.S)
-    if not bloco:
-        raise ValueError(f"objeto S1 não achado em {caminho}")
-    cores: dict[str, tuple[int, int, int, float]] = {}
-    for chave, valor in re.findall(r"(\w+):\s*'([^']+)'", bloco.group(1)):
-        if m := re.fullmatch(r"#([0-9A-Fa-f]{6})", valor):
-            h = m.group(1)
-            cores[chave] = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 1.0)
-        elif m := re.fullmatch(r"rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", valor):
-            cores[chave] = (int(m.group(1)), int(m.group(2)), int(m.group(3)), float(m.group(4)))
-    faltam = {"paper", "paperShadow", "highlight", "frameBar", "frameText", "off", "hatch"} - cores.keys()
-    if faltam:
-        raise ValueError(f"cores ausentes em {caminho}: {sorted(faltam)}")
-    return cores
-
-
-PALETA_S1 = le_paleta(PALETA_JS)
-# Fundo: trecho saudável (0,2-9,2 s) do 02-context em papel técnico do esquema-tecnico-002 (render de
-# 2026-12-10 21:46 UTC), copiado para fundo/ (aquela pasta é de outro agente e é re-renderizada; ver README).
+# Fundo: trecho saudável (0,2-9,2 s) do 02-context do esquema-tecnico-002 renderizado NA MESMA paleta do
+# cartão, copiado para fundo/esquema-calmo-<paleta>-<aspecto>.mp4 (ver README).
 FUNDO_DIR = RAIZ / "fundo"
 FUNDO_DURACAO = 9.0
 FUNDO_BRILHO = 0.94  # papel quase sem escurecer: o "papel técnico" continua claro (D-20261210-2122-f)
@@ -83,18 +63,9 @@ RAIO = 22
 MARGEM_INTERNA = 26
 SOMBRA_DESFOQUE = 28
 SOMBRA_DESLOC = 18
-SOMBRA_OPACIDADE = PALETA_S1["paperShadow"][3]
-COR_PAPEL = PALETA_S1["paper"][:3]
-COR_SOMBRA = PALETA_S1["paperShadow"][:3]
-COR_BARRA = PALETA_S1["frameBar"][:3]
-COR_TEXTO_BARRA = PALETA_S1["frameText"][:3]
-COR_PONTOS = [PALETA_S1["off"][:3]] * 3  # três pontos neutros (sem semáforo colorido)
 FONTE_BARRA = 25
 FONTES = ["/usr/share/fonts/opentype/inter/Inter-Medium.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
 
-# Marca-texto: amarelo translúcido da paleta S1 aplicado por multiplicação (o texto preto continua preto).
-COR_MARCA = np.array(PALETA_S1["highlight"][:3], dtype=np.float32) / 255.0
-FORCA_MARCA = PALETA_S1["highlight"][3]
 BORDA_MARCA = 14  # px de suavização da ponta que avança
 DURACAO_MIN_VARREDURA = 0.9
 
@@ -163,10 +134,35 @@ def fonte(tamanho: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
+@dataclass(frozen=True)
+class CoresCartao:
+    """Cores da moldura e do marca-texto, todas da paleta S1 escolhida (nenhum literal aqui)."""
+
+    papel: tuple[int, int, int]
+    sombra: tuple[int, int, int]
+    sombra_opacidade: float
+    barra: tuple[int, int, int]
+    texto_barra: tuple[int, int, int]
+    linha_barra: tuple[int, int, int]
+    pontos: tuple[int, int, int]  # três pontos neutros (sem semáforo colorido)
+    marca: np.ndarray  # marca-texto (0..1), aplicado por multiplicação: o texto preto continua preto
+    forca_marca: float
+
+    @classmethod
+    def da_paleta(cls, nome: str) -> "CoresCartao":
+        c = lambda chave: paleta_s1.cor(nome, chave)  # noqa: E731
+        return cls(
+            papel=c("paper")[:3], sombra=c("paperShadow")[:3], sombra_opacidade=c("paperShadow")[3],
+            barra=c("frameBar")[:3], texto_barra=c("frameText")[:3], linha_barra=c("hatch")[:3], pontos=c("off")[:3],
+            marca=np.array(c("highlight")[:3], dtype=np.float32) / 255.0, forca_marca=c("highlight")[3],
+        )
+
+
 class Cartao:
     """Moldura + recorte numa resolução-base (a maior escala usada), com sombra à volta."""
 
-    def __init__(self, recorte: Image.Image, origem: str, escala_caber: float, escala_max: float):
+    def __init__(self, recorte: Image.Image, origem: str, escala_caber: float, escala_max: float, cores: CoresCartao):
+        self.cores = cores
         self.base = escala_max  # px de tela por px do recorte na resolução-base
         u = 1.0 / escala_caber  # 1 px de tela (na escala de caber) em px do recorte
         f = self.base  # px do recorte -> px da base
@@ -185,28 +181,28 @@ class Cartao:
         ds = ImageDraw.Draw(sombra)
         x0, y0, x1, y1 = (v * f for v in self.ret)
         dy = SOMBRA_DESLOC * u * f
-        ds.rounded_rectangle((x0, y0 + dy, x1, y1 + dy), RAIO * u * f, fill=int(255 * SOMBRA_OPACIDADE))
+        ds.rounded_rectangle((x0, y0 + dy, x1, y1 + dy), RAIO * u * f, fill=int(255 * cores.sombra_opacidade))
         sombra = sombra.filter(ImageFilter.GaussianBlur(SOMBRA_DESFOQUE * u * f))
-        img = Image.new("RGBA", total, COR_SOMBRA + (0,))
+        img = Image.new("RGBA", total, cores.sombra + (0,))
         img.putalpha(sombra)
 
         # Corpo branco com cantos arredondados, barra de cima e o recorte
         corpo = Image.new("RGBA", total, (0, 0, 0, 0))
         dc = ImageDraw.Draw(corpo)
-        dc.rounded_rectangle((x0, y0, x1, y1), RAIO * u * f, fill=COR_PAPEL + (255,))
+        dc.rounded_rectangle((x0, y0, x1, y1), RAIO * u * f, fill=cores.papel + (255,))
         yb = y0 + barra * f
-        dc.rounded_rectangle((x0, y0, x1, yb + RAIO * u * f), RAIO * u * f, fill=COR_BARRA + (255,))
-        dc.rectangle((x0, yb, x1, yb + RAIO * u * f), fill=COR_PAPEL + (255,))
-        dc.line((x0, yb, x1, yb), fill=PALETA_S1["hatch"][:3] + (255,), width=max(1, round(1.5 * u * f)))
+        dc.rounded_rectangle((x0, y0, x1, yb + RAIO * u * f), RAIO * u * f, fill=cores.barra + (255,))
+        dc.rectangle((x0, yb, x1, yb + RAIO * u * f), fill=cores.papel + (255,))
+        dc.line((x0, yb, x1, yb), fill=cores.linha_barra + (255,), width=max(1, round(1.5 * u * f)))
         r = 7 * u * f
-        for i, c in enumerate(COR_PONTOS):
+        for i in range(3):
             cx = x0 + (24 + i * 24) * u * f
             cy = y0 + barra * f / 2
-            dc.ellipse((cx - r, cy - r, cx + r, cy + r), fill=c + (255,))
+            dc.ellipse((cx - r, cy - r, cx + r, cy + r), fill=cores.pontos + (255,))
         ft = fonte(round(FONTE_BARRA * u * f))
         tw = dc.textlength(origem, font=ft)
         # Origem centrada na barra: continua à vista quando o 9:16 aproxima e corta as laterais.
-        dc.text(((x0 + x1) / 2 - tw / 2, y0 + barra * f / 2), origem, font=ft, fill=COR_TEXTO_BARRA + (255,), anchor="lm")
+        dc.text(((x0 + x1) / 2 - tw / 2, y0 + barra * f / 2), origem, font=ft, fill=cores.texto_barra + (255,), anchor="lm")
         rec = recorte.convert("RGB").resize((round(cw * f), round(ch * f)), Image.LANCZOS)
         corpo.paste(rec, (round(self.conteudo_xy[0] * f), round(self.conteudo_xy[1] * f)))
         img = Image.alpha_composite(img, corpo)
@@ -252,9 +248,9 @@ class Cartao:
         borda = BORDA_MARCA  # px da base ~ px de tela no zoom máximo
         mx = np.clip((xc - xs) / max(borda, 1.0), 0, 1) * np.clip((xs - x0) / max(borda * 0.5, 1.0), 0, 1)
         my = np.clip((ys - y0) / 2.0, 0, 1) * np.clip((y1 - ys) / 2.0, 0, 1)
-        a = (my[:, None] * mx[None, :]) * FORCA_MARCA
+        a = (my[:, None] * mx[None, :]) * self.cores.forca_marca
         reg = arr[iy0:iy1, ix0:ix1, :3]
-        reg *= 1 - a[..., None] * (1 - COR_MARCA[None, None, :])
+        reg *= 1 - a[..., None] * (1 - self.cores.marca[None, None, :])
 
 
 def suaviza(valores: np.ndarray) -> np.ndarray:
@@ -334,9 +330,9 @@ def linha_da_cabeca(d: Destaque, t: float) -> tuple[list[float], float]:
     return d.linhas[-1], larg[-1]
 
 
-def le_fundo(aspecto: str, duracao: float, quadros: int) -> subprocess.Popen:
+def le_fundo(aspecto: str, duracao: float, quadros: int, nome_paleta: str) -> subprocess.Popen:
     W, H = ASPECTOS[aspecto]
-    fonte_mp4 = FUNDO_DIR / f"esquema-calmo-{aspecto}.mp4"
+    fonte_mp4 = FUNDO_DIR / f"esquema-calmo-{nome_paleta}-{aspecto}.mp4"
     if not fonte_mp4.exists():
         raise FileNotFoundError(f"fundo ausente: {fonte_mp4}")
     lento = max(1.0, (duracao + 0.5) / FUNDO_DURACAO)  # câmera lenta só se a narração for maior que a janela
@@ -382,7 +378,7 @@ def guias(fr: np.ndarray) -> None:
 
 
 def renderiza(card_id: str, aspecto: str, tempos: dict, stills: list[float] | None, stills_dir: Path | None, com_guias: bool,
-              final: str = "cabeca") -> None:
+              final: str = "cabeca", nome_paleta: str = paleta_s1.PALETA_PADRAO) -> None:
     meta = json.loads((RAIZ / "capturas" / f"{card_id}.json").read_text())
     batida = next((b for b in tempos["batidas"] if b["id"] == card_id), None)
     if batida is None:
@@ -398,11 +394,11 @@ def renderiza(card_id: str, aspecto: str, tempos: dict, stills: list[float] | No
     k_caber = min((LARGURA_CABER[aspecto] - 2 * MARGEM_INTERNA) / recorte.width,
                   (util_h * 0.8 - BARRA_ALTURA - MARGEM_INTERNA) / recorte.height)
     k_ler = max(k_caber, EM_LEITURA_9X16 / em) if aspecto == "9x16" else k_caber * EMPURRAO_16X9
-    cartao = Cartao(recorte, meta["origem"], k_caber, max(k_ler * 1.035, k_caber * EMPURRAO_16X9))
+    cartao = Cartao(recorte, meta["origem"], k_caber, max(k_ler * 1.035, k_caber * EMPURRAO_16X9), CoresCartao.da_paleta(nome_paleta))
     cam = camera(aspecto, cartao, destaques, n, k_caber, k_ler, final)
     foco = (W / 2, util_h * (0.47 if aspecto == "9x16" else 0.5))
 
-    fundo_proc = le_fundo(aspecto, duracao, n)
+    fundo_proc = le_fundo(aspecto, duracao, n, nome_paleta)
     frame_bytes = W * H * 3
     ultimo = None
     alvo_stills = {round(s * FPS) for s in stills} if stills else None
@@ -452,6 +448,8 @@ def main() -> int:
     ap.add_argument("--stills", help="instantes em segundos, separados por vírgula")
     ap.add_argument("--stills-dir", type=Path)
     ap.add_argument("--guias", action="store_true", help="linha magenta no limite da faixa de legenda")
+    ap.add_argument("--paleta", choices=paleta_s1.nomes(),
+                    help="paleta S1 para todos os cartões (padrão: campo `paleta` de roteiros/narracao/<vídeo>.json)")
     a = ap.parse_args()
     tempos = {}
     for t in a.tempos:
@@ -471,8 +469,9 @@ def main() -> int:
             continue
         for asp in [a.aspecto] if a.aspecto else list(ASPECTOS):
             try:
-                renderiza(c["id"], asp, tempos[c["video"]], stills, a.stills_dir, a.guias, c.get("final_9x16", "cabeca"))
-            except (OSError, KeyError, RuntimeError) as e:  # falha explícita por cartão; os demais seguem
+                nome_paleta = a.paleta or paleta_s1.paleta_do_video(c["video"])
+                renderiza(c["id"], asp, tempos[c["video"]], stills, a.stills_dir, a.guias, c.get("final_9x16", "cabeca"), nome_paleta)
+            except (OSError, KeyError, RuntimeError, ValueError) as e:  # falha explícita por cartão; os demais seguem
                 falhas += 1
                 print(f"FALHA {c['id']} {asp}: {e}", file=sys.stderr)
     return 1 if falhas else 0
