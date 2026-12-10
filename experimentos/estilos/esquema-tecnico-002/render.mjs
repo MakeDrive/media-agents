@@ -2,7 +2,7 @@
  * Renderizacao deterministica dos clipes do "esquema-tecnico-002" (B-roll do
  * video 002): abre index.html?capture=1 no Chromium (canvas 2D),
  * pede cada quadro com window.renderFrame(t) (tempo por codigo), grava PNGs em
- * frames/<clipe>-<proporcao>/ e monta o MP4 com ffmpeg.
+ * frames/<clipe>-<proporcao>-<paleta>/ e monta o MP4 com ffmpeg.
  *
  * Fluxo de dados: serve.mjs serve experimentos/estilos/ -> Playwright carrega
  * /esquema-tecnico-002/index.html?clip=..&aspect=..&duration=.. -> renderFrame(t) devolve
@@ -14,6 +14,8 @@
  *   node render.mjs --all [--aspect 16x9]              # todos (uma ou as duas proporcoes)
  *   node render.mjs --clip 04-domino --stills 2,6,10 --stills-dir /tmp/x   # so quadros soltos
  * Opcoes: --scale 0.5 (rascunho), --limit N, --clean, --crf N, --guides,
+ *   --paleta <papel|grafite|planta|kraft> (vai para a pagina como ?paleta=; padrao = campo
+ *   `paleta` de roteiros/narracao/002.json, D-20261210-2215-g), --out-dir DIR (padrao out/),
  *   --duration S (so com --clip; padrao = duracao da narracao em src/config.js),
  *   --durations-file tempos.json (le batidas[].id/duracao; vale para --all).
  * Quadros = ceil(duracao * 30): o clipe nunca fica mais curto que a narracao.
@@ -38,6 +40,10 @@ const MAX_CRF = 30;
 const require = createRequire(import.meta.url);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = parseArgs(process.argv.slice(2));
+/** JSON de narracao do video 002: guarda a paleta escolhida para o video (D-20261210-2215-g). */
+const NARRACAO_JSON = path.resolve(ROOT, '../../../roteiros/narracao/002.json');
+const PALETA = paletaPedida();
+const OUT_DIR = path.resolve(String(args['out-dir'] || path.join(ROOT, 'out')));
 
 /** Le `--chave=valor`, `--chave valor` e `--flag` (valor true). */
 function parseArgs(argv) {
@@ -59,6 +65,21 @@ function loadPlaywright() {
   }
 }
 
+/**
+ * Paleta do render: --paleta, senao o campo `paleta` do JSON de narracao, senao 'papel'.
+ * Nome invalido falha explicito (a pagina cairia em 'papel' sem avisar).
+ */
+function paletaPedida() {
+  let nome = args.paleta;
+  if (nome === undefined) {
+    try { nome = JSON.parse(fs.readFileSync(NARRACAO_JSON, 'utf8')).paleta; } catch { nome = undefined; }
+  }
+  nome = String(nome || 'papel');
+  const fonte = fs.readFileSync(path.resolve(ROOT, '../s1-paleta/paleta.js'), 'utf8');
+  if (!new RegExp(`^\\s{2}${nome}: \\{`, 'm').test(fonte)) throw new Error(`--paleta desconhecida: ${nome}`);
+  return nome;
+}
+
 /** Duracao de cada clipe: --duration (um clipe), --durations-file, ou a nominal de config.js. */
 function durationOf(clip) {
   if (args.duration !== undefined && !args.all) return Number(args.duration);
@@ -78,7 +99,7 @@ async function openPage(browser, port, clip, aspect, scale) {
   const page = await browser.newPage({ viewport: { width: Math.round(w * scale), height: Math.round(h * scale) } });
   page.on('pageerror', (e) => console.error('pageerror:', e.message));
   const guides = args.guides ? '&guides=1' : '';
-  await page.goto(`http://127.0.0.1:${port}${PAGE}?capture=1&clip=${clip}&aspect=${aspect}&scale=${scale}&fps=${FPS}&duration=${durationOf(clip)}${guides}`);
+  await page.goto(`http://127.0.0.1:${port}${PAGE}?capture=1&clip=${clip}&aspect=${aspect}&scale=${scale}&fps=${FPS}&duration=${durationOf(clip)}&paleta=${PALETA}${guides}`);
   await page.waitForFunction(() => window.experimentReady === true, null, { timeout: 60000 });
   return page;
 }
@@ -94,12 +115,13 @@ async function renderClip(browser, port, clip, aspect, scale) {
     const dir = path.resolve(String(args['stills-dir'] || path.join(ROOT, 'frames', 'stills')));
     fs.mkdirSync(dir, { recursive: true });
     for (const t of String(args.stills).split(',').map(Number)) {
-      fs.writeFileSync(path.join(dir, `${clip}-${aspect}-${t.toFixed(1)}.png`), await grab(page, t));
+      fs.writeFileSync(path.join(dir, `${clip}-${aspect}-${PALETA}-${t.toFixed(1)}.png`), await grab(page, t));
     }
     await page.close();
     return;
   }
-  const framesDir = path.join(ROOT, 'frames', `${clip}-${aspect}`);
+  // Quadros por paleta: a retomada nunca mistura quadros de paletas diferentes.
+  const framesDir = path.join(ROOT, 'frames', `${clip}-${aspect}-${PALETA}`);
   if (args.clean) fs.rmSync(framesDir, { recursive: true, force: true });
   fs.mkdirSync(framesDir, { recursive: true });
   const total = frameCount(durationOf(clip));
@@ -119,7 +141,7 @@ async function renderClip(browser, port, clip, aspect, scale) {
 /** H.264 yuv420p faststart sem audio; sobe o crf ate caber em MAX_BYTES. */
 function encode(framesDir, clip, aspect, total) {
   const [w, h] = ASPECTS[aspect];
-  const out = path.join(ROOT, 'out', `${clip}-${aspect}.mp4`);
+  const out = path.join(OUT_DIR, `${clip}-${aspect}.mp4`);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   for (let crf = Number(args.crf) || DEFAULT_CRF; crf <= MAX_CRF; crf += 2) {
     const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(framesDir, '%04d.png'),
@@ -139,6 +161,7 @@ async function main() {
   for (const a of aspects) if (!ASPECTS[a]) throw new Error(`--aspect deve ser ${Object.keys(ASPECTS).join(' ou ')}`);
   for (const c of clips) if (!CLIPS[c]) throw new Error(`--clip deve ser um de: ${Object.keys(CLIPS).join(', ')}`);
   const scale = Math.min(1, Math.max(0.25, Number(args.scale) || 1));
+  console.log(`Paleta: ${PALETA}`);
   const { chromium } = loadPlaywright();
   const { server, port } = await startServer(0);
   const browser = await chromium.launch({ args: ['--no-sandbox'] });

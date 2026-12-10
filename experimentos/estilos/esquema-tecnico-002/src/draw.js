@@ -108,12 +108,15 @@ export function cornerBrackets(g, [x, y, w, h], len, color, width, alpha = 1) {
   g.restore();
 }
 
-/** Zona (regiao): contorno arredondado, preenchimento quase transparente e cantoneiras. */
-export function zone(g, rect, alpha, guard) {
+/**
+ * Zona (regiao): contorno arredondado, fundo no tom proprio da regiao (`fill`, de
+ * S1.regioes: variacao sutil dentro do video, D-20261210-2215-g) e cantoneiras.
+ */
+export function zone(g, rect, alpha, guard, fill) {
   const [x, y, w, h] = rect;
   g.save();
   g.globalAlpha = alpha;
-  g.fillStyle = COLORS.zoneFill;
+  g.fillStyle = fill;
   g.strokeStyle = COLORS.zone;
   g.lineWidth = 3 * U;
   g.beginPath();

@@ -201,7 +201,7 @@ export function createExperiment(canvas) {
     const wireAlpha = 0.9 * (1 - 0.55 * dim);
     L.zones.forEach((z, k) => {
       D.wires(g, zoneWireLists[k], wireAlpha, 3);
-      D.zone(g, z.rect, 1 - 0.45 * dim, st.guards[k] || 0);
+      D.zone(g, z.rect, 1 - 0.45 * dim, st.guards[k] || 0, COLORS.regioes[k % COLORS.regioes.length]);
     });
     lanes(st, t);
     beacons(st.beacons, t);

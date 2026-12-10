@@ -77,11 +77,13 @@ export const BLOCKS_PER_ISLAND = GRID_COLS * GRID_ROWS;
 export const BLOCK_COUNT = ISLAND_COUNT * BLOCKS_PER_ISLAND;
 
 /**
- * Paleta "papel tecnico" do S1 (fonte unica: experimentos/estilos/s1-paleta/paleta.js,
- * decisao D-20261210-2122-f): papel quente, traco de tinta, sinais dessaturados e
- * chapados, sem brilho, gradiente nem rastro luminoso. Cada estado tem forma propria
- * alem da cor (daltonismo): verde-petroleo = saudavel (LED cheio fixo), ocre =
- * sobrecarga (anel pulsando <= 1 Hz), vermelhao = falha (X sobre o rack), cinza
- * quente = desligado (LED vazado). Sem literal de cor aqui: tudo vem de S1.
+ * Paleta ativa do S1 (fonte unica: experimentos/estilos/s1-paleta/paleta.js;
+ * D-20261210-2122-f e D-20261210-2215-g): uma das variacoes `papel`, `grafite`,
+ * `planta`, `kraft`, escolhida por `?paleta=` na URL (o render.mjs passa
+ * `--paleta`, padrao = campo `paleta` de roteiros/narracao/002.json). Todas sao
+ * chapadas, sem brilho, gradiente nem rastro luminoso, com as mesmas chaves;
+ * `regioes` da o tom de fundo de cada regiao. Cada estado tem forma propria alem
+ * da cor (daltonismo): ok = LED cheio fixo, sobrecarga = anel pulsando <= 1 Hz,
+ * falha = X sobre o rack, desligado = LED vazado. Sem literal de cor aqui.
  */
 export const COLORS = S1;
