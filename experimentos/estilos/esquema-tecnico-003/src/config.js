@@ -52,21 +52,30 @@ export const RENDER_H = Math.round(BASE[1] * SCALE);
  */
 export const CAPTION_SAFE_FRACTION = 0.18;
 
-/** Contagens do roteiro (fact-checked) representadas por forma, nunca por digito. */
+/**
+ * Contagens do roteiro (fact-checked) representadas por forma, nunca por digito. As proporcoes do roteiro
+ * se mantem nas duas telas; no 9:16 (celular) ha MENOS elementos e maiores (round 2, defeito c):
+ * - tarefas: 20 de 90 vazadas no 16:9 / 7 de 30 no 9:16 (~22%: os 198 de 898 sem solucao);
+ * - racks: 41 de 48 comprometidos no 16:9 / 17 de 20 no 9:16 (~85%: "41 production workers");
+ * - recados: 18 vagas (17 vazadas, ~93%) no 16:9 / 6 vagas (5 vazadas) no 9:16;
+ * - chaves: 14 no 16:9 / 7 no 9:16 (forma de "varias", sem contagem exata no roteiro).
+ */
+const COUNTS = {
+  '9x16': { taskCols: 6, taskRows: 5, unsolved: 7, rackCols: 5, rackRows: 4, racksTaken: 17, keys: 7, notes: 6 },
+  '16x9': { taskCols: 10, taskRows: 9, unsolved: 20, rackCols: 8, rackRows: 6, racksTaken: 41, keys: 14, notes: 18 },
+};
+const COUNT = COUNTS[ASPECT] || COUNTS['16x9'];
 export const AGENT_COUNT = 6;
-export const TASK_COLS = 10;
-export const TASK_ROWS = 9;
-/** 20 de 90 quadradinhos ficam vazados (~22%: os 198 de 898 sem solucao). */
-export const TASK_UNSOLVED = 20;
-export const RACK_COLS = 8;
-export const RACK_ROWS = 6;
-/** 41 racks comprometidos (roteiro: "41 production workers"); os outros 7 seguem ok. */
-export const RACKS_TAKEN = 41;
-export const KEY_COUNT = 14;
+export const TASK_COLS = COUNT.taskCols;
+export const TASK_ROWS = COUNT.taskRows;
+export const TASK_UNSOLVED = COUNT.unsolved;
+export const RACK_COLS = COUNT.rackCols;
+export const RACK_ROWS = COUNT.rackRows;
+export const RACKS_TAKEN = COUNT.racksTaken;
+export const KEY_COUNT = COUNT.keys;
 export const REPO_COUNT = 4;
 export const CUSTOMER_COUNT = 5;
-/** Recados no mural: 18 vagas; 93% vem de tarefas sem solucao (17 vazados, 1 cheio). */
-export const NOTE_SLOTS = 18;
+export const NOTE_SLOTS = COUNT.notes;
 export const CALENDAR_DAYS = 6;
 
 /**
@@ -88,7 +97,8 @@ export const LAYOUTS = {
     // Zonas grandes para preencher o 16:9 (sem faixas vazias), acima da faixa de legenda.
     sandbox: { x: -24.2, y: 3.6, w: 44, h: 37.5 },
     hub: { x: 24.4, y: 3.6, w: 43.5, h: 37.5 },
-    gateway: { side: 'right', at: -0.28 },
+    // Round 2 (a): gateway mais alto na borda, longe da faixa de legenda mesmo com zoom.
+    gateway: { side: 'right', at: -0.08 },
     calendar: { x: 0, y: 24.75, size: 2.7 },
   },
 };

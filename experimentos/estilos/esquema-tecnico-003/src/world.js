@@ -11,7 +11,7 @@
  *   6 agentes (esquerda), grade 10x9 de tarefas (direita) com 20 vazadas
  *   sorteadas, mural de recados (baixo), gateway na borda voltada a plataforma,
  *   radar, trofeu e painel de log (07), olho de monitor (08);
- * - plataforma publica: 48 racks (8x6) com moldura de cluster, dois nos de
+ * - plataforma publica: racks (RACK_COLS x RACK_ROWS por proporcao, config.js) com moldura de cluster, dois nos de
  *   processamento (arquivo e engrenagem: os dois bugs), 12 cilindros de dados
  *   (publicos, 5 de clientes, o malicioso, o de chaves e o de canal de comando),
  *   4 repositorios privados, radar e ponto de entrada do enlace.
@@ -58,7 +58,7 @@ export function buildWorld() {
   const agents = [];
   for (let i = 0; i < AGENT_COUNT; i++) agents.push(at(sb, -0.37 + 0.135 * (i % 3), 0.13 - 0.25 * Math.floor(i / 3)));
   const tasks = grid(sb, 0.03, 0.47, -0.18, 0.42, TASK_COLS, TASK_ROWS);
-  // Tarefas sem solucao (20 de 90, ~22%): sorteio fixo por indice.
+  // Tarefas sem solucao (TASK_UNSOLVED de TASK_COLS x TASK_ROWS, ~22%): sorteio fixo por indice.
   const order = tasks.cells.map((_, i) => i).sort((a, b) => hash01(a, 21) - hash01(b, 21));
   const unsolved = new Set(order.slice(0, TASK_UNSOLVED));
   tasks.cells.forEach((c, i) => { c.unsolved = unsolved.has(i); c.wave = (c.c + (TASK_ROWS - 1 - c.r)) / (TASK_COLS + TASK_ROWS - 2); });
@@ -70,14 +70,21 @@ export function buildWorld() {
   // Mural abaixo da fileira de baixo dos agentes, sem encostar neles.
   const boardC = at(sb, -0.11, -0.365);
   const board = { x: boardC[0], y: boardC[1], w: 15, h: 7.6 };
+  // Poucas vagas (9:16) => cartoes maiores em 3 colunas; muitas (16:9) => 6 colunas.
+  const noteCols = NOTE_SLOTS > 6 ? 6 : 3;
+  const noteScale = 6 / noteCols >= 2 ? 1.7 : 1;
+  const noteRows = Math.ceil(NOTE_SLOTS / noteCols);
+  const noteDy = noteRows > 2 ? 1.6 : 2.3;
   const notes = [];
   for (let i = 0; i < NOTE_SLOTS; i++) {
-    const c = i % 6;
-    const r = Math.floor(i / 6);
-    notes.push([board.x - 5.5 + c * 2.2, board.y + 2.55 - r * 1.6]);
+    const c = i % noteCols;
+    const r = Math.floor(i / noteCols);
+    notes.push([board.x + (c - (noteCols - 1) / 2) * (13.2 / noteCols), board.y + 2.55 - (noteScale > 1 ? 0.35 : 0) - r * noteDy]);
   }
+  const keyCols = 7;
+  const keyScale = KEY_COUNT <= keyCols ? 1.4 : 1;
   const keySlots = [];
-  for (let i = 0; i < KEY_COUNT; i++) keySlots.push([board.x - 6.0 + (i % 7) * 2.0, board.y - 2.25 - Math.floor(i / 7) * 0.95]);
+  for (let i = 0; i < KEY_COUNT; i++) keySlots.push([board.x - 6.0 + (i % keyCols) * 2.0, board.y - 2.4 - Math.floor(i / keyCols) * 0.95]);
 
   const sandbox = {
     rect: sb,
@@ -89,6 +96,8 @@ export function buildWorld() {
     board,
     notes,
     keySlots,
+    noteScale,
+    keyScale,
     gateway,
     radar: at(sb, 0.4, -0.35),
     trophy: at(sb, -0.15, 0.39),

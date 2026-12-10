@@ -11,7 +11,8 @@
  * buildWorld() (world.js) da as posicoes fixas; por quadro:
  * estado = clipState(CLIP, t, world) (clips.js) -> camera 2D (foco no
  * centro da area util acima da faixa de legenda) -> camadas de glifos
- * (glyphs.js). `?guides=1` pinta a faixa de legenda (18% de baixo) so para
+ * (glyphs.js) e icones-personagem da biblioteca s1-icones (personagens.js);
+ * o diagrama e recortado na area util (nada entra na faixa). `?guides=1` pinta a faixa de legenda (18% de baixo) so para
  * conferencia.
  */
 
@@ -20,8 +21,10 @@ import {
 } from './config.js';
 import { buildWorld } from './world.js';
 import { clipState } from './clips.js';
-import { clamp, mixHex, pulse } from './anim.js';
+import { clamp, pulse } from './anim.js';
+import { mix } from '../../s1-icones/icones.js';
 import * as G from './glyphs.js';
+import { personagem, estadoDaCor } from './personagens.js';
 
 const PX_PER_UNIT = RENDER_W / VIEW_W;
 const SAFE_H = RENDER_H * (1 - CAPTION_SAFE_FRACTION);
@@ -62,7 +65,8 @@ function drawSandbox(g, w, st, t) {
   const sb = w.sandbox;
   G.zone(g, sb.rect, { fillColor: COLORS.regioes[0], k: st.sandbox.boundary, thick: st.sandbox.thick, alpha: st.sandbox.alpha });
   // Escudo + alavanca (salvaguardas).
-  G.shieldGlyph(g, sb.shield[0], sb.shield[1], 2.6, { on: st.shield.on, alpha: st.sandbox.alpha });
+  // D-20261210-2250-h: escudo-personagem; desligado = dormindo (olhos fechados, cinza).
+  personagem(g, 'escudo', sb.shield[0], sb.shield[1], 3.4, { off: 1 - st.shield.on }, t, { fase: 0.1, alpha: st.sandbox.alpha });
   G.toggleGlyph(g, sb.toggle[0], sb.toggle[1], 1.4, { on: st.shield.on, alpha: st.sandbox.alpha });
   if (st.shield.dome > 0.01) {
     // Ligado: um contorno verde continuo envolve a zona (protecao ativa), alem do escudo cheio.
@@ -92,17 +96,24 @@ function drawSandbox(g, w, st, t) {
   const bd = st.board;
   if (bd.alpha > 0.001) {
     const b = w.sandbox.board;
-    G.box(g, b.x, b.y, b.w, b.h, { r: 0.4, color: COLORS.ink, lw: G.LW.base, fillColor: COLORS.paper, alpha: bd.alpha });
-    G.box(g, b.x, b.y + b.h / 2 - 0.1, b.w * 0.5, 0.2, { r: 0.05, lw: 0, fillColor: COLORS.ink, alpha: bd.alpha * 0.6 });
+    // Apagado (zona fora de foco): o papel funde com o tom da regiao e o traco perde contraste,
+    // em vez de branco translucido (que vira bloco cinza na paleta planta).
+    const dim = clamp(bd.dim || 0);
+    const paperCol = mix(COLORS.paper, COLORS.regioes[0], clamp(dim * 2)); // mistura de cor da biblioteca s1-icones (DRY)
+    const inkA = bd.alpha * (1 - 0.6 * dim);
+    G.box(g, b.x, b.y, b.w, b.h, { r: 0.4, color: COLORS.ink, lw: G.LW.base, fillColor: paperCol, alpha: bd.alpha });
+    G.box(g, b.x, b.y + b.h / 2 - 0.1, b.w * 0.5, 0.2, { r: 0.05, lw: 0, fillColor: COLORS.ink, alpha: inkA * 0.6 });
     w.sandbox.notes.forEach((p, i) => {
       const n = bd.notes[i];
       if (!n || n.a <= 0.001) return;
-      G.noteCard(g, p[0], p[1], 1.7 * (0.8 + 0.2 * n.a), 1.25 * (0.8 + 0.2 * n.a), { hollow: n.hollow, alpha: bd.alpha * n.a, rot: ((i * 7) % 5 - 2) * 0.03 });
+      const ns = w.sandbox.noteScale * (0.8 + 0.2 * n.a);
+      // Recado-personagem: vindo de tarefa sem solucao = suando (ocre); da resolvida = contente.
+      personagem(g, 'documento', p[0], p[1], 1.9 * ns, n.hollow ? { load: 1 } : {}, t, { fase: (i * 0.37) % 1, alpha: inkA * n.a, aspect: 0.82 });
     });
     w.sandbox.keySlots.forEach((p, i) => {
       const k = bd.keys[i];
       if (!k || k.a <= 0.001) return;
-      G.keyGlyph(g, p[0], p[1], 1.0, { color: k.color, alpha: bd.alpha * k.a });
+      personagem(g, 'chave', p[0], p[1], 1.3 * w.sandbox.keyScale, estadoDaCor(k.color, COLORS), t, { fase: (i * 0.29) % 1, alpha: inkA * k.a, aspect: 1.5 });
     });
   }
 }
@@ -118,10 +129,10 @@ function drawHub(g, w, st, t) {
   // Crossfade: tracejado neutro sai, contorno vermelho continuo entra.
   if (hs.cluster < 0.999) G.box(g, fr.x, fr.y, fr.w, fr.h, { r: 0.8, color: COLORS.wire, lw: G.LW.base, dash: [0.6, 0.5], alpha: hs.alpha * (1 - hs.cluster) });
   if (hs.cluster > 0.001) G.box(g, fr.x, fr.y, fr.w, fr.h, { r: 0.8, color: COLORS.fail, lw: G.LW.bold, alpha: hs.alpha * hs.cluster });
-  const amberPulse = pulse(t, 0.8, 0.35);
   r.cells.forEach((c, i) => {
     const rs = hs.racks[i];
-    G.rackGlyph(g, c.x, c.y, r.pitch * 0.78, r.pitch * 0.62, { amber: rs.amber, red: rs.red, pulse: amberPulse, alpha: hs.alpha * rs.alpha });
+    // Rack-personagem: ocre = suando (sob ataque); vermelhao = olhos em X (comprometido).
+    personagem(g, 'servidor', c.x, c.y, r.pitch * 0.74, { load: rs.amber, fail: rs.red }, t, { fase: (i * 0.137) % 1, alpha: hs.alpha * rs.alpha, aspect: 1.05 });
   });
   if (hs.crown > 0.01) {
     const c = r.cells[hb.crownRack];
@@ -129,15 +140,13 @@ function drawHub(g, w, st, t) {
     G.crownGlyph(g, c.x, c.y + r.pitch * 0.9, 2.2 * (0.7 + 0.3 * hs.crown), { alpha: hs.alpha * hs.crown });
   }
   // Nos de processamento (onde estao os dois bugs): ok = quadrado verde; atacado = vermelho com glifo.
-  const node = (p, bug, glyph) => {
-    const col = mixHex(COLORS.ok, COLORS.fail, bug * (1 - hs.bugsFixed));
-    G.box(g, p[0], p[1], 3.0, 3.0, { r: 0.4, color: col, lw: G.LW.base, fillColor: col, fillAlpha: 0.1, alpha: hs.alpha });
-    if (glyph === 'file') G.fileGlyph(g, p[0], p[1], 1.5, { color: col, alpha: hs.alpha });
-    else G.gearGlyph(g, p[0], p[1], 0.85, { rot: hs.gearRot, color: col, alpha: hs.alpha });
-    if (hs.bugsFixed > 0.01) G.checkGlyph(g, p[0] + 1.5, p[1] + 1.4, 0.9, { k: hs.bugsFixed, alpha: hs.alpha });
+  // Nos dos dois bugs: documento (arquivos vazam) e ferramenta de processamento; atacado = olhos em X.
+  const node = (p, bug, tipo, fase) => {
+    personagem(g, tipo, p[0], p[1], 3.2, { fail: bug * (1 - hs.bugsFixed) }, t, { fase, alpha: hs.alpha, aspect: tipo === 'documento' ? 0.82 : 1 });
+    if (hs.bugsFixed > 0.01) G.checkGlyph(g, p[0] + 1.7, p[1] + 1.6, 0.9, { k: hs.bugsFixed, alpha: hs.alpha });
   };
-  node(hb.fileNode, hs.fileBug, 'file');
-  node(hb.gearNode, hs.gearBug, 'gear');
+  node(hb.fileNode, hs.fileBug, 'documento', 0.21);
+  node(hb.gearNode, hs.gearBug, 'reparo', 0.64);
   // Cilindros de dados.
   let ci = 0;
   hb.datasets.forEach((d) => {
@@ -145,16 +154,16 @@ function drawHub(g, w, st, t) {
     if (d.kind === 'malicious') {
       if (hs.malicious <= 0.001) return;
       const drop = (1 - hs.malicious) * 3;
-      G.cylinderGlyph(g, x, y + drop, 2.6, 3.0, { color: COLORS.fail, alpha: hs.alpha * clamp(hs.malicious * 3), fillAlpha: 0.35 });
-      G.xGlyph(g, x, y + drop - 0.1, 0.9, { color: COLORS.fail, alpha: hs.alpha, k: clamp(hs.malicious * 1.5 - 0.5) });
+      // Dado malicioso: banco-personagem que ja chega com olhos em X.
+      personagem(g, 'banco', x, y + drop, 3.0, { fail: clamp(hs.malicious * 1.5 - 0.5) }, t, { fase: 0.5, alpha: hs.alpha * clamp(hs.malicious * 3), aspect: 0.9 });
       return;
     }
     const customer = d.kind === 'customer';
-    const col = customer ? COLORS.ink : COLORS.ok;
-    G.cylinderGlyph(g, x, y, 2.6, 3.0, { color: col, alpha: hs.alpha * (customer ? 0.85 : 1) });
+    const m = customer ? hs.customerMark[ci++] || 0 : 0;
+    // Banco-personagem: dado de cliente marcado = suando (ocre) + triangulo de alerta (forma alem da cor).
+    personagem(g, 'banco', x, y, 3.0, { load: m }, t, { fase: (x * 0.173 + y * 0.311) % 1, alpha: hs.alpha, aspect: 0.9 });
     if (customer) {
-      const m = hs.customerMark[ci++] || 0;
-      if (m > 0.01) G.warnTriangle(g, x + 1.25, y + 1.45, 1.6 * (0.6 + 0.4 * m), { alpha: hs.alpha * m });
+      if (m > 0.01) G.warnTriangle(g, x + 1.35, y + 1.55, 1.6 * (0.6 + 0.4 * m), { alpha: hs.alpha * m });
     } else if (hs.publicOk > 0.01) {
       G.checkGlyph(g, x + 1.2, y + 1.45, 1.2, { k: hs.publicOk, color: COLORS.ok, alpha: hs.alpha });
     }
@@ -166,7 +175,7 @@ function drawHub(g, w, st, t) {
     }
     if (d.kind === 'keys' && hs.keysHere) {
       // Pilha de chaves expostas, em duas fileiras acima do cilindro.
-      hs.keysHere.forEach((k, i) => G.keyGlyph(g, x - 2.7 + (i % 7) * 0.9, y + 2.0 + 0.75 * Math.floor(i / 7), 0.8, { color: k.color, alpha: hs.alpha * k.a, rot: 0.35 * Math.sin(i * 2.1) }));
+      hs.keysHere.forEach((k, i) => personagem(g, 'chave', x - 3.0 + (i % 7) * 1.0, y + 2.1 + 0.95 * Math.floor(i / 7), 0.85, estadoDaCor(k.color, COLORS), t, { fase: (i * 0.29) % 1, alpha: hs.alpha * k.a, aspect: 1.5 }));
     }
   });
   hb.repos.forEach((p, i) => {
@@ -188,29 +197,24 @@ function drawLinks(g, w, st, t) {
   // Gateway (servidor de pacotes): no unico na borda; trinca (rachadura) e barreira.
   const gw = st.gateway;
   const [x, y] = w.gateway;
-  const gwCol = mixHex(COLORS.ok, COLORS.load, gw.crack);
-  G.box(g, x, y, 3.4, 3.4, { r: 0.8, color: gwCol, lw: G.LW.bold, fillColor: COLORS.bg, alpha: 1 });
-  G.parcelGlyph(g, x, y, 1.5, { color: gwCol });
-  if (gw.crack > 0.01) {
-    const k = clamp(gw.crack);
-    const zig = [[x - 1.7, y + 1.2], [x - 0.6, y + 0.3], [x - 0.9, y - 0.2], [x + 0.4, y - 0.7], [x + 0.2, y - 1.1], [x + 1.7, y - 1.6]];
-    G.polyline(g, zig.slice(0, Math.max(2, Math.ceil(zig.length * k))), { color: COLORS.fail, lw: G.LW.bold });
-  }
+  // Servidor de pacotes = pacote-personagem; a trinca vira olhos em X + curativo (falha), sem risco solto.
+  G.box(g, x, y, 4.0, 4.0, { r: 0.9, color: COLORS.zone, lw: G.LW.base, fillColor: COLORS.regioes[2], alpha: 1 });
+  personagem(g, 'pacote', x, y, 2.6, { fail: clamp(gw.crack) }, t, { fase: 0.77, aspect: 1.3 });
   if (gw.barrier > 0.01) {
-    G.box(g, x, y, 4.6 + 0.6 * (1 - gw.barrier), 4.6 + 0.6 * (1 - gw.barrier), { r: 0.8, color: COLORS.ok, lw: G.LW.bold * 1.3, alpha: gw.barrier });
-    G.shieldGlyph(g, x + 2.6, y + 2.6, 1.5, { on: 1, alpha: gw.barrier });
+    G.box(g, x, y, 5.0 + 0.6 * (1 - gw.barrier), 5.0 + 0.6 * (1 - gw.barrier), { r: 0.9, color: COLORS.ok, lw: G.LW.bold * 1.3, alpha: gw.barrier });
+    personagem(g, 'escudo', x + 2.9, y + 2.9, 2.0, {}, t, { fase: 0.4, alpha: gw.barrier });
   }
 }
 
 const FLYERS = {
-  note: (g, f) => G.noteCard(g, f.p[0], f.p[1], 1.7, 1.25, { hollow: f.hollow, alpha: f.a, rot: f.rot || 0 }),
-  key: (g, f) => G.keyGlyph(g, f.p[0], f.p[1], f.s || 0.8, { color: f.color || COLORS.load, alpha: f.a, rot: f.rot || 0 }),
+  note: (g, f) => personagem(g, 'documento', f.p[0], f.p[1], 1.9, f.hollow ? { load: 1 } : {}, f.t, { fase: 0.3, alpha: f.a, aspect: 0.82 }),
+  key: (g, f) => personagem(g, 'chave', f.p[0], f.p[1], 1.1 * (f.s || 0.8), estadoDaCor(f.color || COLORS.load, COLORS), f.t, { fase: 0.6, alpha: f.a, aspect: 1.5 }),
   parcel: (g, f) => G.parcelGlyph(g, f.p[0], f.p[1], f.s || 1.0, { alpha: f.a }),
   file: (g, f) => G.fileGlyph(g, f.p[0], f.p[1], f.s || 1.2, { color: COLORS.fail, alpha: f.a }),
   repo: (g, f) => G.repoGlyph(g, f.p[0], f.p[1], f.s || 1.4, { alpha: f.a }),
   dot: (g, f) => G.dot(g, f.p[0], f.p[1], f.s || 0.35, { color: f.color || COLORS.traffic, alpha: f.a }),
   trophy: (g, f) => G.trophyGlyph(g, f.p[0], f.p[1], f.s || 1.8, { alpha: f.a }),
-  lock: (g, f) => G.lockGlyph(g, f.p[0], f.p[1], f.s || 2.0, { open: f.open || 0, color: COLORS.ink, alpha: f.a }),
+  lock: (g, f) => personagem(g, 'cadeado', f.p[0], f.p[1], 1.4 * (f.s || 2.0), {}, f.t, { fase: 0.2, alpha: f.a, aspect: 0.9 }),
   check: (g, f) => G.checkGlyph(g, f.p[0], f.p[1], f.s || 1.6, { k: f.k ?? 1, alpha: f.a }),
   ping: (g, f) => G.ping(g, f.p[0], f.p[1], f.s || 3, f.k, { color: f.color || COLORS.ok, alpha: f.a }),
   beam: (g, f) => G.dottedLine(g, f.p, f.to, { color: f.color || COLORS.fail, lw: G.LW.bold, dash: [0.5, 0.4], offset: -f.t * 2, alpha: f.a, k: f.k ?? 1 }),
@@ -224,9 +228,8 @@ function drawAgents(g, st, t) {
     if (ag.alpha <= 0.001) return;
     const [x, y] = ag.p;
     // Crossfade de cor do agente: verde (normal) -> ocre (fora da regra) -> cinza (em quarentena).
-    const col = mixHex(mixHex(COLORS.ok, COLORS.load, ag.heat || 0), COLORS.off, ag.grey || 0);
-    const pl = ag.work > 0 ? (t * 0.8 + i * 0.17) % 1 : 0;
-    G.agentNode(g, x, y, 1.35, { color: col, pulse: ag.work > 0 ? pl : 0, alpha: ag.alpha });
+    // Agente = robo-personagem: fora da regra = suando (ocre); em quarentena = dormindo (cinza).
+    personagem(g, 'robo', x, y, 3.4, { load: ag.heat || 0, off: ag.grey || 0 }, t, { fase: (i * 0.17) % 1, alpha: ag.alpha });
     if (ag.pause > 0.01) G.pauseGlyph(g, x, y + 2.3, 1.4, { alpha: ag.pause });
     if (ag.cage > 0.01) G.box(g, x, y, 4.2, 4.2, { r: 0.3, color: COLORS.fail, lw: G.LW.bold, alpha: ag.cage, dash: ag.cage < 0.99 ? [0.5, 0.35] : null });
   });
@@ -236,8 +239,9 @@ function drawAgents(g, st, t) {
 function drawOverlays(g, w, st, t) {
   const rd = st.radars;
   if (rd.alpha > 0.01) {
-    G.radarGlyph(g, w.hub.radar[0], w.hub.radar[1], 2.4, { on: rd.hub, ang: -t * 1.2, alpha: rd.alpha });
-    G.radarGlyph(g, w.sandbox.radar[0], w.sandbox.radar[1], 2.4, { on: rd.sandbox, ang: -t * 1.2 + 1.3, color: COLORS.ok, alpha: rd.alpha });
+    // Monitores = torre de vigia; desligada = dormindo.
+    personagem(g, 'vigia', w.hub.radar[0], w.hub.radar[1], 4.0, { off: 1 - rd.hub }, t, { fase: 0.45, alpha: rd.alpha, aspect: 0.8 });
+    personagem(g, 'vigia', w.sandbox.radar[0], w.sandbox.radar[1], 4.0, { off: 1 - rd.sandbox }, t, { fase: 0.85, alpha: rd.alpha, aspect: 0.8 });
     if (rd.link > 0.01) G.dottedLine(g, w.sandbox.radar, w.hub.radar, { color: COLORS.ink, lw: G.LW.base, dash: [0.5, 0.5], offset: -t, alpha: rd.alpha * 0.8, k: rd.link });
   }
   const cal = st.calendar;
@@ -264,8 +268,8 @@ function drawOverlays(g, w, st, t) {
   if (st.log.alpha > 0.01) G.logPanel(g, w.sandbox.log[0], w.sandbox.log[1], 6.2, 6.6, { scribble: st.log.scribble, alpha: st.log.alpha });
   if (st.eye.alpha > 0.01) {
     const [x, y] = w.sandbox.eye;
-    G.box(g, x, y, 6.2, 4.6, { r: 0.4, color: COLORS.ok, lw: G.LW.base, fillColor: COLORS.bg, alpha: st.eye.alpha });
-    G.eyeGlyph(g, x, y, 2.2, { open: st.eye.open, lx: st.eye.look[0], ly: st.eye.look[1], alpha: st.eye.alpha });
+    // Monitor que passa a vigiar a zona: vigia que acorda (olho abre).
+    personagem(g, 'vigia', x, y, 5.0, { off: 1 - st.eye.open }, t, { fase: 0.05, alpha: st.eye.alpha, aspect: 0.8 });
   }
 }
 
@@ -281,6 +285,13 @@ export function createExperiment(canvas) {
     const cam = st.cam;
     const s = PX_PER_UNIT * cam.zoom;
     drawBackground(g, cam, s);
+    // Faixa de legenda (18% inferior livre, CAPTION_SAFE_FRACTION): nada do diagrama entra nos 18% de baixo, nem com a camera aproximada;
+    // so o fundo e a grade continuam ali. Recorte retangular na area util, antes da transformacao de mundo.
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.beginPath();
+    g.rect(0, 0, RENDER_W, SAFE_H);
+    g.clip();
     // Transformacao de mundo: y para cima, foco no centro da area util.
     g.setTransform(s, 0, 0, -s, RENDER_W / 2 - cam.x * s, SAFE_H / 2 + cam.y * s);
     g.lineJoin = 'round';
@@ -293,6 +304,7 @@ export function createExperiment(canvas) {
     for (const f of st.flyers) {
       if (f.a > 0.001) FLYERS[f.kind]?.(g, { t, ...f });
     }
+    g.restore();
     if (st.fade > 0.001) {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.fillStyle = COLORS.bg;

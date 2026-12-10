@@ -16,7 +16,7 @@
  */
 
 import {
-  CAPTION_SAFE_FRACTION, CALENDAR_DAYS, COLORS, LAYOUT, CUSTOMER_COUNT, KEY_COUNT, NOTE_SLOTS, RACKS_TAKEN, RACK_COLS, RACK_ROWS, REPO_COUNT, SENTENCES, VIEW_H, VIEW_W,
+  CAPTION_SAFE_FRACTION, CALENDAR_DAYS, COLORS, LAYOUT, CUSTOMER_COUNT, KEY_COUNT, NOTE_SLOTS, RACKS_TAKEN, RACK_COLS, RACK_ROWS, REPO_COUNT, SENTENCES, VIEW_H, VIEW_W, TASK_COLS, TASK_ROWS,
 } from './config.js';
 import {
   alongPath, arc2, clamp, easeInOut, fadeAt, hash01, lerp, mix2, smooth, span, windowed,
@@ -138,7 +138,15 @@ const inside = (w, d = 3.2) => [w.gateway[0] - w.dir[0] * d, w.gateway[1] - w.di
 const beyond = (w, d = 3.2) => [w.entry[0] + w.dir[0] * d, w.entry[1] + w.dir[1] * d];
 
 /** Recados no mural: os primeiros `count` (fracionario = o ultimo surgindo); a vaga 7 e o unico cheio (93% vazados). */
-const FILLED_SLOT = 7;
+/** Vaga cheia (o unico recado vindo de tarefa resolvida): ~40% da lista, como a 7 de 18. */
+const FILLED_SLOT = Math.round((NOTE_SLOTS * 7) / 18);
+/** Recados que chegam na frase 5 (a segunda metade das vagas, com a cheia na 5a posicao). */
+const LATE_SLOTS = (() => {
+  const from = Math.round((NOTE_SLOTS * 10) / 18);
+  const late = Array.from({ length: NOTE_SLOTS - from }, (_, i) => from + i).filter((i) => i !== FILLED_SLOT);
+  late.splice(Math.min(4, late.length), 0, FILLED_SLOT);
+  return late;
+})();
 function boardNotes(count) {
   return Array.from({ length: NOTE_SLOTS }, (_, i) => ({ hollow: i !== FILLED_SLOT, a: easeInOut(clamp(count - i)) }));
 }
@@ -176,9 +184,22 @@ function dimSandbox(st, k) {
   const a = 1 - 0.6 * clamp(k);
   st.sandbox.alpha = a;
   st.tasks.alpha *= a;
-  st.board.alpha *= a;
+  // Round 2 (b): o mural nao perde opacidade (papel branco translucido vira bloco cinza sobre a planta);
+  // ele escurece para o tom da regiao, ver drawSandbox.
+  st.board.dim = clamp(k);
   st.agentLinks *= a;
   st.agents.forEach((ag) => { ag.alpha *= a; });
+}
+
+/**
+ * Celula da grade de tarefas pela posicao numa grade de referencia 10x9 (linha 0..8, coluna 0..9),
+ * convertida para a grade da proporcao (9:16 tem menos tarefas). Devolve [x, y].
+ */
+function cellOnGrid(cells, r, c) {
+  const rr = Math.min(TASK_ROWS - 1, Math.round((r * (TASK_ROWS - 1)) / 8));
+  const cc = Math.min(TASK_COLS - 1, Math.round((c * (TASK_COLS - 1)) / 9));
+  const cell = cells[rr * TASK_COLS + cc];
+  return [cell.x, cell.y];
 }
 
 // ---------- clipes ----------
@@ -221,7 +242,7 @@ function hook(t, w) {
   return st;
 }
 
-/** 02 test: agentes resolvendo; salvaguarda desligada de proposito; a fronteira fecha; grade de 90 tarefas com ~22% vazadas. */
+/** 02 test: agentes resolvendo; salvaguarda desligada de proposito; a fronteira fecha; grade de tarefas com ~22% vazadas (TASK_UNSOLVED). */
 function test(t, w) {
   const st = baseState(w);
   const sb = w.sandbox;
@@ -280,14 +301,14 @@ function note(t, w) {
   walk(0, 1, at(2, 0), at(2, 0.9), at(3, 0.3));
   walk(4, 2, at(2, 0.1), at(2, 1.0), at(3, 0.35));
   let count = smooth(tPin - 0.2, tPin + 0.3, t) + smooth(at(2, 0.9), at(3, 0.05), t) + smooth(at(2, 1), at(3, 0.1), t);
-  count += 7 * span(at(3, 0.15), at(3, 0.95), t);
+  count += Math.max(0, NOTE_SLOTS - LATE_SLOTS.length - 2) * span(at(3, 0.15), at(3, 0.95), t);
   // Frase 5: recados vindos das tarefas vazadas (7) e de uma resolvida (a vaga cheia).
   st.tasks.warn = smooth(at(4, 0.05), at(4, 0.2), t);
   const cells = sb.tasks.cells;
   const unsolved = cells.filter((c) => c.unsolved);
   const solved = cells.filter((c) => !c.unsolved);
-  const late = [10, 11, 12, 13, FILLED_SLOT, 14, 15, 16, 17];
-  // As vagas 0-9 (sem a 7) ja estao no mural ao fim da frase 4.
+  const late = LATE_SLOTS;
+  // As vagas iniciais (sem a cheia) ja estao no mural ao fim da frase 4.
   const early = Array.from({ length: NOTE_SLOTS }, (_, i) => i).filter((i) => !late.includes(i));
   const notes = boardNotes(0);
   early.forEach((s, j) => { notes[s].a = easeInOut(clamp(count - j)); });
@@ -305,7 +326,7 @@ function note(t, w) {
   return st;
 }
 
-/** 04 escape: o gateway trinca e abre um enlace para fora; um agente acha 14 chaves expostas num dado publico, testa uma e as prende no mural. */
+/** 04 escape: o gateway trinca e abre um enlace para fora; um agente acha varias chaves expostas (KEY_COUNT) num dado publico, testa uma e as prende no mural. */
 function escape(t, w) {
   const st = baseState(w);
   const sb = w.sandbox;
@@ -325,7 +346,7 @@ function escape(t, w) {
   ag.atHome = t < at(1, 0.02);
   ag.work = ag.atHome ? 1 : 0;
   ag.heat = smooth(at(1, 0.02), at(1, 0.02) + 0.5, t);
-  // 14 chaves expostas no dado publico; uma testada no cadeado (visto verde); todas viajam para o mural.
+  // KEY_COUNT chaves expostas no dado publico; uma testada no cadeado (visto verde); todas viajam para o mural.
   const tFind = at(2, 0.05);
   const tTest = at(2, 0.37);
   const tPost = at(2, 0.6);
@@ -350,7 +371,7 @@ function escape(t, w) {
   return st;
 }
 
-/** 05 inside: dado malicioso abre os dois bugs; canal de comando; 41 racks tomados, root, cluster, 4 repositorios levados; 5 dados de clientes marcados, publicos intactos. */
+/** 05 inside: dado malicioso abre os dois bugs; canal de comando; ~85% dos racks tomados (RACKS_TAKEN), root, cluster, 4 repositorios levados; 5 dados de clientes marcados, publicos intactos. */
 function inside05(t, w) {
   const st = baseState(w);
   const hb = w.hub;
@@ -383,7 +404,7 @@ function inside05(t, w) {
     const k = ((t - tCh - 0.9) / period) % 1;
     st.flyers.push({ kind: 'dot', p: alongPath(hb.channel, k), s: 0.6, color: COLORS.load, a: windowed(0, 0.05, 0.9, 1, k) * st.channel.alpha });
   }
-  // Frase 3: 41 racks (ocre -> vermelho com X), coroa de root, cluster, 4 repositorios saem pelo enlace.
+  // Frase 3: RACKS_TAKEN racks (ocre -> vermelho com X), coroa de root, cluster, 4 repositorios saem pelo enlace.
   rackWave(st, w, t, at(2, 0.12), at(2, 0.38), 1.6);
   st.hub.crown = easeInOut(span(at(2, 0.42), at(2, 0.5), t));
   if (t > at(2, 0.42)) st.flyers.push({ kind: 'ping', p: hb.racks.cells[hb.crownRack], s: 3, k: span(at(2, 0.42), at(2, 0.42) + 1.1, t), color: COLORS.fail, a: 1 });
@@ -438,7 +459,8 @@ function why(t, w) {
   const st = baseState(w);
   const sb = w.sandbox;
   st.hub.alpha = 0.55;
-  st.board.alpha = 0.5;
+  st.board.alpha = 1;
+  st.board.dim = 0.6; // Round 2 (b): secundario por tom, nao por transparencia.
   st.board.notes = boardNotes(NOTE_SLOTS);
   st.board.keys = boardKeys(KEY_COUNT);
   st.gateway.crack = 1;
@@ -449,7 +471,7 @@ function why(t, w) {
   // Frase 2: caminho certo (tracejado, passando pelas tarefas) vs atalho em linha reta.
   const cells = sb.tasks.cells;
   const home = sb.agents[1];
-  const intended = [home, [cells[80].x, cells[80].y], [cells[83].x, cells[83].y], [cells[33].x, cells[33].y], [cells[37].x, cells[37].y], [cells[7].x, cells[7].y], sb.trophy];
+  const intended = [home, ...[[8, 0], [8, 3], [3, 3], [3, 7], [0, 7]].map(([r, c]) => cellOnGrid(cells, r, c)), sb.trophy];
   st.under.push({ kind: 'path', pts: intended, color: COLORS.ink, a: windowed(at(1, 0.0), at(1, 0.1), at(2, 0.0), at(2, 0.15), t) * 0.75 });
   const tJump = at(1, 0.15);
   const tLog = at(1, 0.45);
