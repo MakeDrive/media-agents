@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  Folha de referencia da biblioteca s1-icones: todo icone (linhas) x todo estado (colunas) na
+  paleta pedida em ?paleta= (papel|grafite|planta|kraft), no instante ?t= (padrao 0.4 s, fora
+  do piscar). Usada por folha.mjs (Playwright) para gerar o PNG de aprovacao; nao entra em video.
+  Fluxo: paleta.js (S1 da URL) -> icones.js desenha cada celula -> window.folhaPronta = true.
+-->
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Folha de icones S1</title>
+<style>html,body{margin:0}canvas{display:block}</style></head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+  import { S1 } from '../s1-paleta/paleta.js';
+  import { icone, TIPOS, ESTADOS } from './icones.js';
+  const q = new URLSearchParams(location.search);
+  const t = Number(q.get('t') ?? 0.4);
+  const CEL = 180;
+  const PAD = 24;
+  const nomes = Object.keys(ESTADOS);
+  const cv = document.getElementById('c');
+  cv.width = nomes.length * CEL + 2 * PAD;
+  cv.height = TIPOS.length * CEL + 2 * PAD;
+  const g = cv.getContext('2d');
+  g.fillStyle = S1.bg;
+  g.fillRect(0, 0, cv.width, cv.height);
+  TIPOS.forEach((tipo, r) => nomes.forEach((nome, c) => {
+    const x = PAD + c * CEL;
+    const y = PAD + r * CEL;
+    g.fillStyle = S1.regioes[c % 3];
+    g.globalAlpha = 0.55;
+    g.fillRect(x + 4, y + 4, CEL - 8, CEL - 8);
+    g.globalAlpha = 1;
+    icone(g, tipo, [x + 40, y + 50, CEL - 80, CEL - 80], ESTADOS[nome], t, { fase: 0.37 + 0.13 * r });
+  }));
+  window.folhaPronta = true;
+</script>
+</body>
+</html>
