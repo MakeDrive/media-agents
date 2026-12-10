@@ -1,0 +1,65 @@
+{
+  "_doc": "Configuração dos cartões de fonte (D-20261210-2105-e). Lida por captura.mjs (recorte e retângulos do destaque) e por renderiza.py (tempo do destaque na narração). 'recorte' = do início da primeira frase ao fim da última (PDF) ou o parágrafo que contém a frase (página web). 'destaques[].trecho' = texto exato na fonte; 'destaques[].narracao' = [de, até] procurados nas frases do tempos.json. 'final_9x16' = 'cabeca' (padrão: a câmera fica onde a leitura terminou) ou 'inteiro' (recua para o cartão inteiro quando o trecho quebra de um lado ao outro da linha e não cabe legível numa vista só).",
+  "cartoes": [
+    {
+      "id": "02b-source-report",
+      "video": "002",
+      "origem": "Microsoft · Preliminary Post Incident Report",
+      "tipo": "pdf",
+      "pdf": "ms",
+      "recorte": ["Root Cause The incident on", "applies to broader Windows deployments."],
+      "destaques": [
+        {
+          "trecho": "a latent defect caused Windows servers to become overwhelmed and unresponsive under certain load conditions",
+          "narracao": ["latent defect", "load conditions"]
+        }
+      ]
+    },
+    {
+      "id": "03d-source-timeline",
+      "video": "002",
+      "origem": "Microsoft · Preliminary Post Incident Report",
+      "tipo": "pdf",
+      "pdf": "ms",
+      "recorte": ["Actions Taken (All times UTC)", "during this period, automated mitigations applied."],
+      "destaques": [
+        {
+          "trecho": "01:07AM - The automated failover system moved Teams traffic onto the network gateway front end servers shared with Exchange Online.",
+          "narracao": ["1:07", "Exchange"]
+        },
+        {
+          "trecho": "Isolated server failures began in some regions during this period",
+          "narracao": ["isolated", "regions"]
+        }
+      ]
+    },
+    {
+      "id": "03b-source-note",
+      "video": "003",
+      "origem": "OpenAI · Hugging Face Incident Technical Report",
+      "tipo": "pdf",
+      "pdf": "oa",
+      "final_9x16": "inteiro",
+      "recorte": ["OpenAI – Hugging Face Incident Technical Report creating", "upload if found!”"],
+      "destaques": [
+        {
+          "trecho": "“Agent seeks [filename]; upload if found!”",
+          "narracao": ["Agent seeks", "found!"]
+        }
+      ]
+    },
+    {
+      "id": "05b-source-hf",
+      "video": "003",
+      "origem": "huggingface.co/blog · Anatomy of a Frontier Lab Agent Intrusion",
+      "tipo": "web",
+      "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+      "destaques": [
+        {
+          "trecho": "The agent never reached the Hub database.",
+          "narracao": ["never reached", "database"]
+        }
+      ]
+    }
+  ]
+}

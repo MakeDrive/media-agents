@@ -1,0 +1,30 @@
+{
+  "id": "03b-source-note",
+  "origem": "OpenAI · Hugging Face Incident Technical Report",
+  "pagina": 7,
+  "largura": 2133,
+  "altura": 341,
+  "destaques": [
+    {
+      "trecho": "“Agent seeks [filename]; upload if found!”",
+      "narracao": [
+        "Agent seeks",
+        "found!"
+      ],
+      "linhas": [
+        [
+          1377.3,
+          184.1,
+          2052.7,
+          236.3
+        ],
+        [
+          42,
+          247,
+          191.1,
+          299.2
+        ]
+      ]
+    }
+  ]
+}

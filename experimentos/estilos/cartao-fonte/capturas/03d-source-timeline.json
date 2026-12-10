@@ -1,0 +1,51 @@
+{
+  "id": "03d-source-timeline",
+  "origem": "Microsoft · Preliminary Post Incident Report",
+  "pagina": 4,
+  "largura": 1962,
+  "altura": 357,
+  "destaques": [
+    {
+      "trecho": "01:07AM - The automated failover system moved Teams traffic onto the network gateway front end servers shared with Exchange Online.",
+      "narracao": [
+        "1:07",
+        "Exchange"
+      ],
+      "linhas": [
+        [
+          42,
+          152.8,
+          1836.8,
+          205
+        ],
+        [
+          42,
+          205.3,
+          728.1,
+          257.5
+        ]
+      ]
+    },
+    {
+      "trecho": "Isolated server failures began in some regions during this period",
+      "narracao": [
+        "isolated",
+        "regions"
+      ],
+      "linhas": [
+        [
+          1339.6,
+          257.3,
+          1920.6,
+          309.5
+        ],
+        [
+          42,
+          309.3,
+          629.6,
+          361.5
+        ]
+      ]
+    }
+  ]
+}
