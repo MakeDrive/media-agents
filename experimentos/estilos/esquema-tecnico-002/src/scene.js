@@ -10,8 +10,9 @@
  * o foco NAO e travado: a grade e desenhada so na area visivel, entao a
  * camera anda com easing do comeco ao fim, sem tranco perto da borda) ->
  * papel e grade -> fiacao e zonas -> ligacoes, vigias e barreiras -> trafego
- * (pontos de tinta com rastro fraco nos caminhos de cantos arredondados) -> racks -> orbe,
- * bancada, chip de atualizacao, medidor (draw.js).
+ * (pontos de tinta com rastro fraco nos caminhos de cantos arredondados) -> racks (personagem
+ * "servidor") -> orbe, bancada, chip da vez (personagem "documento"/"reparo" de
+ * ../../s1-icones/icones.js) -> medidor (draw.js).
  * `?guides=1` pinta a faixa de legenda (18% de baixo) so para conferencia.
  */
 
@@ -20,6 +21,7 @@ import { buildLayout } from './layout.js';
 import { clipState } from './clips.js';
 import { clamp, easeInOut, easeOutBack, hash01, smooth } from './anim.js';
 import * as D from './draw.js';
+import { icone } from '../../s1-icones/icones.js';
 
 const INBOUND_SLOTS = 2;
 const INBOUND_PERIOD = 2.6;
@@ -174,8 +176,12 @@ export function createExperiment(canvas) {
     g.restore();
   }
 
-  /** Chip de atualizacao: desliza da porta da zona ate a borda de cima dela (easing), assenta e some. */
-  function chip(c, kind) {
+  /**
+   * Chip da vez como personagem (D-20261210-2250-h): atualizacao de julho = "documento",
+   * reparo = "reparo" (chave inglesa). Desliza da porta da zona ate a borda de cima dela
+   * (easing), assenta e some.
+   */
+  function chip(c, kind, t) {
     if (!c) return;
     const z = L.zones[c.island];
     const target = [z.rect[0] + z.rect[2] / 2, z.rect[1]];
@@ -183,7 +189,8 @@ export function createExperiment(canvas) {
     const x = z.portOut[0] + (target[0] - z.portOut[0]) * slide;
     const y = z.portOut[1] + (target[1] - z.portOut[1]) * slide;
     const alpha = smooth(0, 0.15, c.p) * (1 - smooth(0.75, 1, c.p));
-    D.chipGlyph(g, x, y, 52 * U, CHIP_COLORS[kind] || COLORS.chip, alpha);
+    const lado = 64 * U;
+    icone(g, kind === 'repair' ? 'reparo' : 'documento', [x - lado / 2, y - lado / 2, lado, lado], {}, t, { fase: 0.2, alpha });
   }
 
   function renderAt(t) {
@@ -217,7 +224,7 @@ export function createExperiment(canvas) {
       D.orb(g, x, y, Math.max(0.001, st.orb.scale), t);
     }
     bench(st.bench, t);
-    chip(st.chip, st.chipKind);
+    chip(st.chip, st.chipKind, t);
     if (st.meter && st.meter.visible) D.meter(g, L.meter.rect, L.meter.vertical, st.meter.frac, clamp(st.meter.appear ?? 1));
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (guides) {

@@ -80,7 +80,7 @@ function zoneRects() {
   return Array.from({ length: ISLAND_COUNT }, (_, k) => [0.05 * W, 0.035 * H + k * (h + gap), 0.74 * W, h]);
 }
 
-/** Racks de uma zona: retangulo, LED e caminho de entrada (porta -> espinha -> alimentador -> topo do rack). */
+/** Racks de uma zona: retangulo, centro (`led`, nome legado) e caminho de entrada (porta -> espinha -> alimentador -> topo do rack). */
 function racksOf(zone, k) {
   const [x, y, w, h] = zone;
   const spineX = x + 0.06 * w;

@@ -22,7 +22,7 @@
  * 02 context: entradas recebendo trafego; 22 de 27 (81%) falham em sequencia; medidor de barras.
  * 03a latent: chip de atualizacao passa pelas regioes e deixa um losango ambar num rack; sob carga ele
  *     trava (hipotese); a bancada com maquina menor passa no teste; meses sem nada.
- * 03b maintenance: 4 de 27 (~15%) sao retirados (hachura); sobra folga.
+ * 03b maintenance: 4 de 27 (~15%) sao retirados (capacete de obra, dormindo); sobra folga.
  * 03c failover: trafego da regiao 2 vai para a compartilhada (normal); no pico ela sobrecarrega e falha.
  * 04 domino: um rack cai, a carga vai aos vizinhos, que caem numa onda continua; a barreira segura, trinca e se
  *     parte; a falha passa as outras regioes.
@@ -173,7 +173,7 @@ function latent(t, ctx) {
   return st;
 }
 
-/** Retirada de manutencao: hachura entra e o rack apaga. */
+/** Retirada de manutencao: o capacete desce e o rack adormece (peso `cap`). */
 const capAt = (t, T) => ({ cap: smooth(T, T + 0.6, t), off: smooth(T + 0.3, T + 0.6, t) });
 
 // 03b-maintenance (10,269 s). F1 0 "about 14% out" | F2 6,66 "harmless" | F3 8,62 "headroom".

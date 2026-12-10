@@ -2,8 +2,8 @@
  * Configuracao central do estilo "esquema-tecnico-002": diagrama de rede em 2D
  * (linguagem de planta tecnica impressa, "papel tecnico") usado como B-roll do
  * video 002 (queda global de nov/2026). Fundo de papel quente com grade de planta,
- * tres regioes como zonas retangulares contornadas, gateways como racks simples
- * (retangulo arredondado com um LED no centro), trafego como pontos luminosos
+ * tres regioes como zonas retangulares contornadas, gateways como o personagem
+ * "servidor" de ../../s1-icones (retangulo arredondado com rosto), trafego como pontos
  * de tinta (rastro fraco) em caminhos de cantos arredondados. Sem texto,
  * digitos, logotipo ou marca; sem audio.
  *
@@ -83,7 +83,8 @@ export const BLOCK_COUNT = ISLAND_COUNT * BLOCKS_PER_ISLAND;
  * `--paleta`, padrao = campo `paleta` de roteiros/narracao/002.json). Todas sao
  * chapadas, sem brilho, gradiente nem rastro luminoso, com as mesmas chaves;
  * `regioes` da o tom de fundo de cada regiao. Cada estado tem forma propria alem
- * da cor (daltonismo): ok = LED cheio fixo, sobrecarga = anel pulsando <= 1 Hz,
- * falha = X sobre o rack, desligado = LED vazado. Sem literal de cor aqui.
+ * da cor (daltonismo), pela expressao do personagem: ok = sorriso, sobrecarga = suor e
+ * balanco <= 1 Hz, falha = olhos em X e curativo, desligado = dormindo, retirado = capacete
+ * (D-20261210-2250-h). Sem literal de cor aqui.
  */
 export const COLORS = S1;

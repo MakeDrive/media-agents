@@ -1,62 +1,40 @@
 /**
  * Primitivas de desenho 2D (canvas) do "esquema-tecnico-002": fundo e grade de
- * planta, zona contornada com cantoneiras, rack simples (retangulo arredondado
- * com um LED no centro), ponto de trafego de tinta com rastro fraco, envelope
- * estilizado, chip de atualizacao, barreira com trinca e cacos, orbe de falha,
+ * planta, zona contornada com cantoneiras, rack como personagem "servidor" (biblioteca
+ * compartilhada ../../s1-icones/icones.js), ponto de trafego de tinta com rastro fraco,
+ * envelope estilizado, chip de atualizacao, barreira com trinca e cacos, orbe de falha,
  * medidor de barras e colchetes de guarda.
  *
  * Fluxo de dados: scene.js chama estas funcoes a cada quadro com o contexto 2D
  * ja transformado pela camera e com valores vindos do estado de clips.js. As
- * funcoes nao guardam estado entre quadros.
+ * funcoes nao guardam estado entre quadros. `mix`/`blend` sao reexportados da
+ * biblioteca de icones (fonte unica da mistura de cores, DRY).
  *
  * Acabamento "papel tecnico" (paleta S1, D-20261210-2122-f): tudo chapado. Sem
  * brilho, halo, shadowBlur, bloom ou gradiente; cores so dos tokens de S1 (ou
  * misturas entre eles, sem literal novo).
  *
- * Fluidez: toda troca de estado e mistura continua (cor do LED e do contorno
- * pesadas por falha/sobrecarga/desligado), o X de falha se desenha traco a
- * traco conforme a rampa de falha, e os pulsos sobem e descem por seno.
- *
- * Acessibilidade (pedido do roteiro): estado = cor + forma + ritmo.
- * Saudavel: LED cheio verde-petroleo fixo. Sobrecarga: LED ocre + anel pulsando 0,8 Hz.
- * Falha: X vermelhao sobre o rack, opacidade oscilando 1 Hz (cosseno, sem clarao).
- * Desligado: LED vazado cinza. Retirado: hachura diagonal cinza.
+ * Icones humanizados (D-20261210-2250-h): o estado do rack e lido pela EXPRESSAO e pela
+ * cor do personagem, em mistura continua (ver s1-icones/README.md): saudavel = olhos
+ * abertos e sorriso; sobrecarga = suor, boca tensa e balanco 0,8 Hz; falha = olhos em X,
+ * curativo e espiral de tontura girando (sem piscar); desligado = dormindo com "z";
+ * manutencao/retirado = capacete. Pulsos restantes (anel do orbe) sobem e descem por seno.
  */
 
 import { COLORS, U } from './config.js';
-import { blink, clamp, easeOut, hash01 } from './anim.js';
+import { clamp, easeOut, hash01 } from './anim.js';
+// DRY (D-20261210-2250-h): personagens e mistura de cores vem da biblioteca compartilhada do S1.
+import { icone } from '../../s1-icones/icones.js';
 
-const LOAD_HZ = 0.8;
-const FAIL_HZ = 1.0;
+export { blend, mix } from '../../s1-icones/icones.js';
+
 const SHAKE_HZ = 2.0;
-/** Corpo do rack em falha: papel do rack tingido pelo vermelhao (mistura de tokens, sem literal). */
-const FAIL_TINT = 0.16;
 /** Pontos do rastro atras de cada pacote (o primeiro e a cabeca). */
 const TRAIL = 4;
 /** Opacidade maxima do rastro de tinta (fraco: so indica direcao, nada luminoso). */
 const TRAIL_ALPHA = 0.22;
 /** Espaco entre pontos do rastro, em unidades de desenho. */
 const TRAIL_GAP = 7;
-
-/** '#rrggbb' -> [r, g, b]. */
-const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-
-/** Mistura duas cores '#rrggbb' (k de 0 a 1) e devolve 'rgb(...)'. */
-export function mix(a, b, k) {
-  return blend([[a, 1 - clamp(k)], [b, clamp(k)]]);
-}
-
-/** Media ponderada de cores: [[hex, peso], ...] -> 'rgb(...)'. Pesos nulos caem na primeira cor. */
-export function blend(pairs) {
-  const total = pairs.reduce((s, [, w]) => s + Math.max(0, w), 0);
-  if (total <= 1e-6) return blend([[pairs[0][0], 1]]);
-  const acc = [0, 0, 0];
-  for (const [hex, w] of pairs) {
-    const c = rgbOf(hex);
-    for (let i = 0; i < 3; i++) acc[i] += (c[i] * Math.max(0, w)) / total;
-  }
-  return `rgb(${Math.round(acc[0])},${Math.round(acc[1])},${Math.round(acc[2])})`;
-}
 
 /** Disco cheio chapado. */
 function dot(g, x, y, r, color, alpha) {
@@ -175,111 +153,24 @@ export function diamond(g, x, y, d, color, alpha) {
   g.restore();
 }
 
-/** Pesos continuos dos estados do rack (somam 1): saudavel, sobrecarga, desligado, falha. */
-function stateWeights(s) {
-  const fail = clamp(s.fail || 0);
-  const load = clamp(s.load || 0) * (1 - fail);
-  const off = clamp(Math.max(s.off || 0, s.cap || 0)) * (1 - fail) * (1 - load);
-  return { fail, load, off, ok: Math.max(0, 1 - fail - load - off) };
-}
-
-/** X de falha desenhado traco a traco: primeiro a diagonal \, depois a /. */
-function failMark(g, x, y, w, h, fail, bright) {
-  const d1 = easeOut(clamp(fail * 1.8));
-  const d2 = easeOut(clamp(fail * 1.8 - 0.8));
-  const ix = 0.17 * w;
-  const iy = 0.17 * h;
-  const segs = [[[x + ix, y + iy], [x + w - ix, y + h - iy], d1], [[x + w - ix, y + iy], [x + ix, y + h - iy], d2]];
-  g.save();
-  g.globalAlpha *= 0.7 + 0.3 * bright;
-  g.strokeStyle = COLORS.fail;
-  g.lineWidth = 6 * U;
-  g.lineCap = 'round';
-  g.beginPath();
-  for (const [p, q, k] of segs) {
-    if (k <= 0.001) continue;
-    g.moveTo(...p);
-    g.lineTo(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k);
-  }
-  g.stroke();
-  g.restore();
-}
-
-/** Hachura diagonal dentro do retangulo arredondado (rack retirado de operacao). */
-function hatch(g, [x, y, w, h], radius, k) {
-  g.save();
-  g.globalAlpha = clamp(k);
-  g.beginPath();
-  g.roundRect(x, y, w, h, radius);
-  g.fillStyle = COLORS.rack;
-  g.fill();
-  g.clip();
-  g.strokeStyle = COLORS.hatch;
-  g.lineWidth = 3.5 * U;
-  const step = 16 * U;
-  g.beginPath();
-  for (let d = -h; d < w; d += step) { g.moveTo(x + d, y + h); g.lineTo(x + d + h, y); }
-  g.stroke();
-  g.restore();
-}
-
 /**
  * Um rack (gateway) no estado `s` = { fail, load, off, cap, shake, ring, amber, patched }.
- * `rect` em pixels; `t` em segundos para os pulsos; `chipColor` da marca do chip.
- * Forma: retangulo arredondado + um LED no centro; marcas nos cantos da direita
- * (losango ambar em cima = defeito latente; chip embaixo = atualizado).
+ * `rect` em pixels; `t` em segundos; `phase` desencontra piscar e balancos; `chipColor` da marca do chip.
+ * D-20261210-2250-h: o rack E o personagem "servidor" da biblioteca s1-icones (rosto que muda com
+ * o estado: sorriso, suor, olhos em X com curativo, dormindo, capacete na manutencao); sem LED,
+ * sem X por cima e sem ponto embaixo do X. Por fora do personagem ficam so as marcas de enredo:
+ * losango ambar em cima a direita (defeito latente), chip embaixo a direita (atualizado) e o anel
+ * de "pronto".
  */
 export function rack(g, rect, s, t, phase, chipColor, scale = 1) {
-  const st = stateWeights(s);
   const dx = (s.shake || 0) * 3 * U * Math.sin(2 * Math.PI * SHAKE_HZ * t + phase * 7);
   const [x0, y0, w0, h0] = rect;
   const w = w0 * scale;
   const h = h0 * scale;
   const x = x0 + (w0 - w) / 2 + dx;
   const y = y0 + (h0 - h) / 2;
-  const radius = Math.min(w, h) * 0.2;
-  const bright = blink(t, FAIL_HZ, 0.55, phase);
-  g.save();
-  g.fillStyle = mix(COLORS.rack, COLORS.fail, FAIL_TINT * st.fail);
-  g.strokeStyle = blend([[COLORS.rackLine, st.ok], [COLORS.load, st.load], [COLORS.off, st.off], [COLORS.fail, st.fail]]);
-  g.lineWidth = 4 * U;
-  g.beginPath();
-  g.roundRect(x, y, w, h, radius);
-  g.fill();
-  g.stroke();
-  g.restore();
-
-  // LED: cor misturada continuamente; desligado esvazia (aro cinza), falha oscila 1 Hz.
-  const lx = x + w / 2;
-  const ly = y + h / 2;
-  const r = Math.min(w, h) * 0.17;
-  const lit = 1 - st.off;
-  const ledColor = blend([[COLORS.ok, st.ok], [COLORS.load, st.load], [COLORS.fail, st.fail]]);
-  dot(g, lx, ly, r, ledColor, lit * (1 - st.fail * (1 - bright)));
-  if (st.off > 0.01) {
-    g.save();
-    g.globalAlpha = st.off;
-    g.strokeStyle = COLORS.off;
-    g.lineWidth = 3.5 * U;
-    g.beginPath();
-    g.arc(lx, ly, r, 0, Math.PI * 2);
-    g.stroke();
-    g.restore();
-  }
-  if (st.load > 0.01) {
-    // Anel de sobrecarga: cresce e some por seno (sem borda dura ao recomecar).
-    const ph = (((LOAD_HZ * t + phase) % 1) + 1) % 1;
-    g.save();
-    g.globalAlpha = st.load * Math.sin(Math.PI * ph);
-    g.strokeStyle = COLORS.load;
-    g.lineWidth = 3.5 * U;
-    g.beginPath();
-    g.arc(lx, ly, r * (1.4 + 1.6 * ph), 0, Math.PI * 2);
-    g.stroke();
-    g.restore();
-  }
-  if (st.fail > 0.01) failMark(g, x, y, w, h, st.fail, bright);
-  if ((s.cap || 0) > 0.01) hatch(g, [x - 4 * U, y - 4 * U, w + 8 * U, h + 8 * U], radius, s.cap);
+  const radius = Math.min(w, h) * 0.22; // mesmo raio do corpo do servidor (s1-icones)
+  icone(g, 'servidor', [x, y, w, h], s, t, { fase: phase });
   if ((s.patched || 0) > 0.01) chipGlyph(g, x + w, y + h, 20 * U * (0.6 + 0.4 * s.patched), chipColor, s.patched);
   if ((s.amber || 0) > 0.01) {
     const a = clamp(s.amber);
