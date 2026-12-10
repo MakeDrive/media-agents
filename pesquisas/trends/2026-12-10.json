@@ -1,0 +1,412 @@
+{
+  "coletado_em": "2026-12-10T19:41:45+00:00",
+  "fonte": "https://trends.google.com/trending/rss?geo={geo}",
+  "paises": {
+    "US": {
+      "itens": [
+        {
+          "termo": "bournemouth vs viktoria plzeň",
+          "trafego": "500+",
+          "manchete": "Bournemouth vs Viktoria Plzen: UEFA Europa League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/c6pqrwpz9yvyt"
+        },
+        {
+          "termo": "leverkusen vs beşiktaş",
+          "trafego": "200+",
+          "manchete": "Europa League Übertragung heute: TV und Live-Stream der Spiele am Donnerstag",
+          "fonte": "swp.de",
+          "url": "https://www.swp.de/sport/sport-mix/europa-league-uebertragung-heute-tv-und-live-stream-der-spiele-am-donnerstag-79842263.html"
+        },
+        {
+          "termo": "milan vs sunderland",
+          "trafego": "2000+",
+          "manchete": "Milan v Sunderland, Bournemouth v Viktoria Plzen, and more: Europa League – live",
+          "fonte": "The Guardian",
+          "url": "https://www.theguardian.com/football/live/2026/dec/10/milan-sunderland-bournemouth-viktoria-plzen-europa-league-live"
+        },
+        {
+          "termo": "brighton vs monaco",
+          "trafego": "1000+",
+          "manchete": "Brighton & Hove Albion vs Monaco: UEFA Conference League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/cqrkg8pd0zkrt"
+        },
+        {
+          "termo": "kroger walmart aldi cereal recall",
+          "trafego": "1000+",
+          "manchete": "Over a dozen cereals recalled nationwide. See affected products",
+          "fonte": "USA Today",
+          "url": "https://www.usatoday.com/story/money/consumer-protection/recalls-alerts/2026/12/08/cereal-recall-december-2026/93141646007/"
+        },
+        {
+          "termo": "real sociedad vs torreense",
+          "trafego": "2000+",
+          "manchete": "Real Sociedad vs Torreense: UEFA Europa League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/c69vw03pk08dt"
+        },
+        {
+          "termo": "multa",
+          "trafego": "500+",
+          "manchete": "Relatório da Nvidia acalma temores de investidores sobre reapresentação de balanços, mas preocupações persistem",
+          "fonte": "UOL Economia",
+          "url": "https://economia.uol.com.br/noticias/reuters/2026/12/10/relatorio-da-nvidia-acalma-temores-de-investidores-sobre-reapresentacao-de-balancos-mas-preocupacoes-persistem.htm"
+        },
+        {
+          "termo": "protect college sports act",
+          "trafego": "500+",
+          "manchete": "Protect College Sports Act moves to House floor for key votes",
+          "fonte": "ESPN",
+          "url": "https://www.espn.com/college-sports/story/_/id/50735636/protect-college-sports-act-moves-house-floor-key-votes"
+        },
+        {
+          "termo": "spacex stock outlook 2027",
+          "trafego": "200+",
+          "manchete": "Prediction: SpaceX Stock Will Be Worth This Much by the end of 2027",
+          "fonte": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/prediction-spacex-stock-worth-much-065102505.html"
+        },
+        {
+          "termo": "ufc fight rigging indictment",
+          "trafego": "1000+",
+          "manchete": "Ex-UFC fighters, trainer indicted, accused of rigging fights",
+          "fonte": "ESPN",
+          "url": "https://www.espn.com/mma/story/_/id/50742200/ufc-krause-dulgarian-minner-rigged-fights-indicted-gambling"
+        }
+      ],
+      "tech": [
+        {
+          "termo": "multa",
+          "trafego": "500+",
+          "manchete": "Relatório da Nvidia acalma temores de investidores sobre reapresentação de balanços, mas preocupações persistem",
+          "fonte": "UOL Economia",
+          "url": "https://economia.uol.com.br/noticias/reuters/2026/12/10/relatorio-da-nvidia-acalma-temores-de-investidores-sobre-reapresentacao-de-balancos-mas-preocupacoes-persistem.htm"
+        },
+        {
+          "termo": "spacex stock outlook 2027",
+          "trafego": "200+",
+          "manchete": "Prediction: SpaceX Stock Will Be Worth This Much by the end of 2027",
+          "fonte": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/prediction-spacex-stock-worth-much-065102505.html"
+        }
+      ]
+    },
+    "GB": {
+      "itens": [
+        {
+          "termo": "benfica vs ofi",
+          "trafego": "200+",
+          "manchete": "Benfica vs OFI Crete: UEFA Europa League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.co.uk/sport/football/live/crp3e2pw1z8et"
+        },
+        {
+          "termo": "sergio perez retiring after cadillac",
+          "trafego": "200+",
+          "manchete": "Perez to end F1 career in 2029: \"This is my last chapter\"",
+          "fonte": "Autosport",
+          "url": "https://www.autosport.com/f1/news/perez-to-end-f1-career-in-2029/10881959/"
+        },
+        {
+          "termo": "sports personality of the year 2026",
+          "trafego": "500+",
+          "manchete": "Men's team nominated for BBC award",
+          "fonte": "Arsenal.com",
+          "url": "https://www.arsenal.com/news/mens-team-nominated-for-sports-personality-of-the-year-atjF78C6TPkq"
+        },
+        {
+          "termo": "scott clifton dillon quartermaine 2027",
+          "trafego": "200+",
+          "manchete": "Soap star quits long-running role to make shock return to rival show after 19 years",
+          "fonte": "The Independent",
+          "url": "https://www.independent.co.uk/bulletin/culture/scott-clifton-general-hospital-2027-b3100215.html"
+        },
+        {
+          "termo": "juventus fc",
+          "trafego": "500+",
+          "manchete": "LIVE Hapoel Beer Sheva-Juve 1-5: Joao Victor segna il gol dell'orgoglio per gli israeliani",
+          "fonte": "La Gazzetta dello Sport",
+          "url": "https://www.gazzetta.it/Calcio/Serie-A/Juventus/10-12-2026/hapoel-beer-sheva-juventus-live-risultato-e-gol-in-diretta-europa-league.shtml"
+        },
+        {
+          "termo": "i'm a celeb coming out show",
+          "trafego": "200+",
+          "manchete": "Leigh Francis hospitalised during I’m a Celebrity final wrap party",
+          "fonte": "The Independent",
+          "url": "https://www.independent.co.uk/arts-entertainment/tv/news/leigh-francis-hospitalised-im-a-celebrity-final-b3099613.html"
+        },
+        {
+          "termo": "iman vellani",
+          "trafego": "100+",
+          "manchete": "‘Avengers: Doomsday’ Adds Iman Vellani as Ms. Marvel, Assembling Young Avengers Team",
+          "fonte": "Variety",
+          "url": "https://variety.com/2026/film/news/avengers-doomsday-iman-vellans-ms-marvel-young-avengers-1236971223/"
+        },
+        {
+          "termo": "gukesh vs sindarov",
+          "trafego": "100+",
+          "manchete": "World Chess Championship 2026 Game 13: Gukesh Dommaraju v Javokhir Sindarov – live updates",
+          "fonte": "The Guardian",
+          "url": "https://www.theguardian.com/sport/live/2026/dec/10/chess-world-championship-gukesh-sindarov-game-13-updates"
+        },
+        {
+          "termo": "leicester city vs sheffield wednesday",
+          "trafego": "2000+",
+          "manchete": "League One: Leicester City host Sheffield Wednesday",
+          "fonte": "BBC",
+          "url": "https://www.bbc.co.uk/sport/football/live/cq4gn20lpl3kt"
+        },
+        {
+          "termo": "nigella lawson",
+          "trafego": "2000+",
+          "manchete": "Nigella: At My Table Christmas Tonight – Time, Channel & Full Festive Menu Guide",
+          "fonte": "wheretowatch.tv",
+          "url": "https://wheretowatch.tv/tv-guide/nigella-at-my-table-tv-tonight/10/12/"
+        }
+      ],
+      "tech": []
+    },
+    "CA": {
+      "itens": [
+        {
+          "termo": "bangladesh vs south africa",
+          "trafego": "2000+",
+          "manchete": "Ball by Ball Commentary & Live Score - SA vs BAN, 1st T20I",
+          "fonte": "Cricinfo",
+          "url": "https://www.cricinfo.com/series/bangladesh-in-south-africa-2026-27-1525637/south-africa-vs-bangladesh-1st-t20i-1525667/ball-by-ball-commentary"
+        },
+        {
+          "termo": "world chess championship",
+          "trafego": "200+",
+          "manchete": "World Chess Championship 2026 Game 13: Gukesh Dommaraju v Javokhir Sindarov – live updates",
+          "fonte": "The Guardian",
+          "url": "https://www.theguardian.com/sport/live/2026/dec/10/chess-world-championship-gukesh-sindarov-game-13-updates"
+        },
+        {
+          "termo": "coalhurst",
+          "trafego": "100+",
+          "manchete": "Emergency response in Coalhurst to traffic incident involving students",
+          "fonte": "CTV News",
+          "url": "https://www.ctvnews.ca/calgary/article/emergency-response-in-coalhurst-to-traffic-incident-involving-students/"
+        },
+        {
+          "termo": "servus",
+          "trafego": "100+",
+          "manchete": "Quizjagd (Quizshow): Dienstag, 08.12., 17:00, Servus TV",
+          "fonte": "tele.at",
+          "url": "https://www.tele.at/tv-programm/sendungen/128448/quizjagd"
+        },
+        {
+          "termo": "milan vs sunderland",
+          "trafego": "500+",
+          "manchete": "Sunderland's trip to the San Siro echoes memories of unfancied English sides facing European giants",
+          "fonte": "DAZN",
+          "url": "https://www.dazn.com/en-CA/news/soccer/sunderland-ac-milan-europa-league-portsmouth-ipswich-leicester/1tf8whs5ti1a91ukfns7zc7dis"
+        },
+        {
+          "termo": "brighton vs monaco",
+          "trafego": "200+",
+          "manchete": "Brighton & Hove Albion vs Monaco: UEFA Conference League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/cqrkg8pd0zkrt"
+        },
+        {
+          "termo": "theft",
+          "trafego": "100+",
+          "manchete": "'Tis the season for porch piracy. Here's how you can theft-proof your front step",
+          "fonte": "CBC",
+          "url": "https://www.cbc.ca/news/business/porch-pirates-holiday-how-to-prevent-9.7454719"
+        },
+        {
+          "termo": "trabzonspor",
+          "trafego": "100+",
+          "manchete": "🚨(ÖZET) Trabzonspor doludizgin! Fırtına'dan ilk 8 için dev adım | Trabzonspor-Jablonec maç sonucu: 2-0",
+          "fonte": "Fanatik",
+          "url": "https://www.fanatik.com.tr/trabzonspor/live-ozet-trabzonspor-doludizgin-firtinadan-ilk-8-icin-dev-adim-trabzonspor-jablonec-mac-sonucu-2-0-2647605"
+        },
+        {
+          "termo": "europa conference league",
+          "trafego": "100+",
+          "manchete": "Licensable picture: UEFA Conference League - Lincoln Red Imps v FC Midtjylland",
+          "fonte": "Reuters Connect",
+          "url": "https://www.reutersconnect.com/item/uefa-conference-league-lincoln-red-imps-v-fc-midtjylland/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX1VQMUVNQ0ExSTJXRFE"
+        },
+        {
+          "termo": "ghazl el mahalla vs al ahly",
+          "trafego": "100+",
+          "manchete": "Ghazl El Mahallah vs El Ahly Cairo odds & lines",
+          "fonte": "懂球帝",
+          "url": "https://m.dongqiudi.com/en/odds/54557954"
+        }
+      ],
+      "tech": []
+    },
+    "AU": {
+      "itens": [
+        {
+          "termo": "bushfire sydney",
+          "trafego": "500+",
+          "manchete": "Residents told it's too late to leave as bushfire burns in Sydney's south-west",
+          "fonte": "ABC News & Headlines – Australian Broadcasting Corporation",
+          "url": "https://www.abc.net.au/news/2026-12-09/nsw-emergency-warning-for-st-helens-park-bushfire/107479620"
+        },
+        {
+          "termo": "trabzonspor vs jablonec",
+          "trafego": "100+",
+          "manchete": "Trabzonspor vs Jablonec: UEFA Conference League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/cmjwjzpdl724t"
+        },
+        {
+          "termo": "dario amodei",
+          "trafego": "100+",
+          "manchete": "Anthropic CEO Dario Amodei named Time's 'Person of the Year'",
+          "fonte": "ABC News & Headlines – Australian Broadcasting Corporation",
+          "url": "https://www.abc.net.au/news/2026-12-11/time-person-of-the-year-dario-amodei-anthropic/107487216"
+        },
+        {
+          "termo": "wsl surf",
+          "trafego": "200+",
+          "manchete": "Pipeline specialists take over wild Lexus Pipe Masters start I 805 Post Show Day 1",
+          "fonte": "World Surf League",
+          "url": "https://www.worldsurfleague.com/posts/564140/pipeline-specialists-take-over-wild-lexus-pipe-masters-start-i-805-post-show-day-1"
+        },
+        {
+          "termo": "omonoia vs celtic",
+          "trafego": "200+",
+          "manchete": "'All or nothing': O'Neill sets his sights on Celtic's Europa League clash",
+          "fonte": "OneFootball",
+          "url": "https://onefootball.com/en/video/all-or-nothing-oneill-sets-his-sights-on-celtics-europa-league-clash-3NFbXdEIwYPBTPImTdUGPK1tQUH"
+        },
+        {
+          "termo": "zoe kravitz",
+          "trafego": "200+",
+          "manchete": "A-list couple spotted on date in Bondi",
+          "fonte": "News.com.au",
+          "url": "https://www.news.com.au/entertainment/celebrity-life/celebrity-photos/harry-styles-and-zo-kravitz-enjoy-lowkey-bondi-date/news-story/cd510c3848eab0e85d5eebb72ad2bb75"
+        },
+        {
+          "termo": "news headlines",
+          "trafego": "1000+",
+          "manchete": "Triumphalism toned down for Whyalla steelworks 3.0 reveal",
+          "fonte": "ABC News & Headlines – Australian Broadcasting Corporation",
+          "url": "https://www.abc.net.au/news/2026-12-11/matt-latimore-says-no-empty-promises-for-whyalla-steelworks/107484710"
+        },
+        {
+          "termo": "h. beer-sheva vs juventus",
+          "trafego": "500+",
+          "manchete": "Licensable picture: Fire near Moscow's Paveletsky railway station",
+          "fonte": "Reuters Connect",
+          "url": "https://www.reutersconnect.com/item/fire-near-moscows-paveletsky-railway-station/dGFnOnJldXRlcnMuY29tLDIwMjY6bmV3c21sX01UMUFOQURMMDAwSFlWOFo5"
+        },
+        {
+          "termo": "jagiellonia białystok vs palace",
+          "trafego": "500+",
+          "manchete": "Jagiellonia Bialystok vs Crystal Palace: UEFA Europa League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/cq5y1je5v4ert"
+        },
+        {
+          "termo": "europa league",
+          "trafego": "1000+",
+          "manchete": "Milan v Sunderland, Bournemouth v Viktoria Plzen, and more: Europa League – live",
+          "fonte": "The Guardian",
+          "url": "https://www.theguardian.com/football/live/2026/dec/10/milan-sunderland-bournemouth-viktoria-plzen-europa-league-live"
+        }
+      ],
+      "tech": [
+        {
+          "termo": "news headlines",
+          "trafego": "1000+",
+          "manchete": "Triumphalism toned down for Whyalla steelworks 3.0 reveal",
+          "fonte": "ABC News & Headlines – Australian Broadcasting Corporation",
+          "url": "https://www.abc.net.au/news/2026-12-11/matt-latimore-says-no-empty-promises-for-whyalla-steelworks/107484710"
+        }
+      ]
+    },
+    "IN": {
+      "itens": [
+        {
+          "termo": "gukesh vs sindarov",
+          "trafego": "5000+",
+          "manchete": "Sindarov beats Gukesh to become world chess champion",
+          "fonte": "ESPN India",
+          "url": "https://www.espn.in/chess/story/_/id/50740555/gukesh-sindarov-live-fide-world-chess-championship-2026-game-13-latest-updates"
+        },
+        {
+          "termo": "real sociedad vs torreense",
+          "trafego": "200+",
+          "manchete": "Real Sociedad vs Torreense: UEFA Europa League stats & head-to-head",
+          "fonte": "BBC",
+          "url": "https://www.bbc.com/sport/football/live/c69vw03pk08dt"
+        },
+        {
+          "termo": "jeff ekhator",
+          "trafego": "100+",
+          "manchete": "Romania Europa League Soccer",
+          "fonte": "Idaho Press",
+          "url": "http://www.idahopress.com/sports/national/romania-europa-league-soccer/image_381f1c57-3bc8-57f4-86af-ca1d1e181c86.html"
+        },
+        {
+          "termo": "why us market is down today",
+          "trafego": "500+",
+          "manchete": "Dow tumbles 1,400 points as AI sell-off picks up again with Nvidia nearing new 2026 low: Live updates",
+          "fonte": "CNBC",
+          "url": "https://www.cnbc.com/2026/12/09/stock-market-today-live-updates.html"
+        },
+        {
+          "termo": "milan vs sunderland",
+          "trafego": "2000+",
+          "manchete": "Mackems in Milan: Sunderland’s European adventure puts old taunts to bed",
+          "fonte": "The Guardian",
+          "url": "https://www.theguardian.com/football/2026/dec/10/mackems-milan-sunderland-europa-league-taunts"
+        },
+        {
+          "termo": "brighton vs monaco",
+          "trafego": "500+",
+          "manchete": "Hurzeler + Rose on resting Gross + Bournemouth centre-halves",
+          "fonte": "Fantasy Football Scout",
+          "url": "https://www.fantasyfootballscout.co.uk/2026/12/09/hurzeler-rose-on-resting-gross-bournemouth-centre-halves/"
+        },
+        {
+          "termo": "iman vellani",
+          "trafego": "100+",
+          "manchete": "‘Avengers: Doomsday’ Adds Iman Vellani as Ms. Marvel, Assembling Young Avengers Team",
+          "fonte": "Variety",
+          "url": "https://variety.com/2026/film/news/avengers-doomsday-iman-vellans-ms-marvel-young-avengers-1236971223/"
+        },
+        {
+          "termo": "paschimbanga",
+          "trafego": "100+",
+          "manchete": "West Bengal Assembly passes resolution changing State’s name to Paschimbanga",
+          "fonte": "The Hindu",
+          "url": "https://www.thehindu.com/news/national/west-bengal/west-bengal-assembly-passes-resolution-to-rename-state-as-paschimbanga/article71799318.ece"
+        },
+        {
+          "termo": "hailee steinfeld",
+          "trafego": "100+",
+          "manchete": "Actress Hailee Steinfeld shares the song that welcomed her daughter's arrival",
+          "fonte": "kiiitv.com",
+          "url": "https://www.kiiitv.com/article/news/nation-world/hailee-steinfeld-shares-the-song-that-welcomed-her-daughters-arrival/507-349635fc-a7a6-41fd-9fec-5d3d2f893766"
+        },
+        {
+          "termo": "mark zuckerberg",
+          "trafego": "200+",
+          "manchete": "Mark Zuckerberg and Priscilla Chan announce a fourth little Zuck",
+          "fonte": "Business Insider",
+          "url": "https://www.businessinsider.com/mark-zuckerberg-priscilla-chan-pregnancy-fourth-child-photo-2026-12"
+        }
+      ],
+      "tech": [
+        {
+          "termo": "why us market is down today",
+          "trafego": "500+",
+          "manchete": "Dow tumbles 1,400 points as AI sell-off picks up again with Nvidia nearing new 2026 low: Live updates",
+          "fonte": "CNBC",
+          "url": "https://www.cnbc.com/2026/12/09/stock-market-today-live-updates.html"
+        }
+      ]
+    }
+  }
+}

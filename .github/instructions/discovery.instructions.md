@@ -8,6 +8,8 @@
 3. Padrões por nicho; 10 pautas **originais**; programas de afiliado possíveis para o que as pautas citam.
 4. Pontuar no scorecard e recomendar 1 nicho; usuário aprova.
 
+- **Google Trends (D-20261210-1945-t):** o feed "Trending now" é coletado por `scripts/descoberta_trends.py` (sinal diário de tema do Pilar 1); o Explore (demanda relativa, YouTube) fica como passo manual do usuário, pois a API respondeu 429 daqui. Método e primeiro instantâneo em `pesquisas/descoberta-google-trends.md`.
+
 ## Scorecard (0–5, peso)
 | Critério | Peso | Pergunta |
 |---|---|---|
