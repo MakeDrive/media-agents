@@ -3,13 +3,55 @@
   "voz": "am_michael",
   "fonte_roteiro": "roteiros/002-microsoft-365-outage-nov-2026.md",
   "batidas": [
-    {"id": "01-hook", "texto": "On November 12th, most people couldn't open their Outlook mailbox for almost a full day. The cause was a bug that had been sitting there since July."},
-    {"id": "02-context", "texto": "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than 80% of them stopped answering.", "fala": "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than eighty percent of them stopped answering."},
-    {"id": "03a-latent-bug", "texto": "Three things had to line up. First: in July, Microsoft rolled out a fix built just for those gateway servers. It hid a defect. Under heavy load, an internal Windows process jams on a lock and eats all the CPU and memory. It passed testing, because the lab used smaller machines. For three months, nothing broke."},
-    {"id": "03b-maintenance", "texto": "Second: on November 11th, an unrelated problem took about 14% of the servers out. On its own, harmless. There was headroom.", "fala": "Second: on November 11th, an unrelated problem took about fourteen percent of the servers out. On its own, harmless. There was headroom."},
-    {"id": "03c-failover", "texto": "Third: at 1 a.m., Teams did a routine failover onto the same gateway Outlook uses. Normal operations. Fifteen hours later, US traffic peaked. Any one of these is survivable. All three at once is an outage.", "fala": "Third: at one a.m., Teams did a routine failover onto the same gateway Outlook uses. Normal operations. Fifteen hours later, U.S. traffic peaked. Any one of these is survivable. All three at once is an outage."},
-    {"id": "04-domino", "texto": "When a server dies, traffic moves to healthy ones. Normally that saves you. Here it pushed the same load onto fewer servers, and they fell one by one. The walls between regions should have stopped it. Because of a separate issue, they didn't."},
-    {"id": "05-recovery", "texto": "Servers that came back were flattened by the waiting traffic. And rollback didn't help: the bug was three months old. The next morning, engineers shipped an update that put the code back on its old path, and brought servers back in batches. Mail access took about a day to recover."},
-    {"id": "06-lesson", "texto": "Latent bugs are the scariest kind. They pass every test, then wait for the right traffic. Microsoft says it added capacity, monitoring for traffic redirection, and guardrails so redirected traffic can't cascade. If you run anything in production, test your failover under peak load. Not on a quiet Sunday."}
+    {
+      "id": "01-hook",
+      "texto": "On November 12th, most people couldn't open their Outlook mailbox for almost a full day. The cause was a bug that had been sitting there since July."
+    },
+    {
+      "id": "02-context",
+      "texto": "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than 80% of them stopped answering.",
+      "fala": "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than eighty percent of them stopped answering."
+    },
+    {
+      "id": "02b-source-report",
+      "tipo": "fonte",
+      "fonte": "Microsoft, Preliminary Post Incident Report EX1550543/MO1550821, 15/11/2026, seção Root Cause",
+      "citacao": "a latent defect caused Windows servers to become overwhelmed and unresponsive under certain load conditions",
+      "texto": "This is Microsoft's own incident report. It says a latent defect caused Windows servers to become overwhelmed and unresponsive under certain load conditions. Latent is the key word. The bug wasn't new. It had shipped in July and was waiting."
+    },
+    {
+      "id": "03a-latent-bug",
+      "texto": "Three things had to line up. First: in July, Microsoft rolled out a fix built just for those gateway servers. It hid a defect. Under heavy load, an internal Windows process jams on a lock and eats all the CPU and memory. It passed testing, because the lab used smaller machines. For three months, nothing broke."
+    },
+    {
+      "id": "03b-maintenance",
+      "texto": "Second: on November 11th, an unrelated problem took about 14% of the servers out. On its own, harmless. There was headroom.",
+      "fala": "Second: on November 11th, an unrelated problem took about fourteen percent of the servers out. On its own, harmless. There was headroom."
+    },
+    {
+      "id": "03c-failover",
+      "texto": "Third: at 1 a.m., Teams did a routine failover onto the same gateway Outlook uses. Normal operations. Fifteen hours later, US traffic peaked. Any one of these is survivable. All three at once is an outage.",
+      "fala": "Third: at one a.m., Teams did a routine failover onto the same gateway Outlook uses. Normal operations. Fifteen hours later, U.S. traffic peaked. Any one of these is survivable. All three at once is an outage."
+    },
+    {
+      "id": "03d-source-timeline",
+      "tipo": "fonte",
+      "fonte": "Microsoft, Preliminary Post Incident Report, seção Actions Taken, 12/11 01:07 AM e 1:07 AM – 4:00 PM",
+      "citacao": "Isolated server failures began in some regions during this period",
+      "texto": "The timeline in the same report shows it. At 1:07 AM, the automated failover moved Teams traffic onto the servers shared with Exchange Online. Isolated server failures began in some regions hours before the outage. The warning signs were there, just not loud enough.",
+      "fala": "The timeline in the same report shows it. At one oh seven A.M., the automated failover moved Teams traffic onto the servers shared with Exchange Online. Isolated server failures began in some regions hours before the outage. The warning signs were there, just not loud enough."
+    },
+    {
+      "id": "04-domino",
+      "texto": "When a server dies, traffic moves to healthy ones. Normally that saves you. Here it pushed the same load onto fewer servers, and they fell one by one. The walls between regions should have stopped it. Because of a separate issue, they didn't."
+    },
+    {
+      "id": "05-recovery",
+      "texto": "Servers that came back were flattened by the waiting traffic. And rollback didn't help: the bug was three months old. The next morning, engineers shipped an update that put the code back on its old path, and brought servers back in batches. Mail access took about a day to recover."
+    },
+    {
+      "id": "06-lesson",
+      "texto": "Latent bugs are the scariest kind. They pass every test, then wait for the right traffic. Microsoft says it added capacity, monitoring for traffic redirection, and guardrails so redirected traffic can't cascade. If you run anything in production, test your failover under peak load. Not on a quiet Sunday."
+    }
   ]
 }

@@ -5,7 +5,7 @@
 - **RN-MID-02 Fonte:** toda afirmação factual de um roteiro tem fonte registrada em `sources`; sem fonte, a afirmação sai ou a pauta é rejeitada.
 - **RN-MID-03 Aprovação humana:** nenhuma publicação sem aprovação humana registrada até o Gate 3 (D-20261202-1602-g).
 - **RN-MID-04 Originalidade:** conteúdo é original (roteiro, narração, edição próprios); tendência inspira tema/formato, nunca copia vídeo, texto ou thumbnail.
-- **RN-MID-05 Direitos:** imagem, vídeo, música e voz com licença comercial registrada em `assets`; sem licença, não entra.
+- **RN-MID-05 Direitos:** imagem, vídeo, música e voz com licença comercial registrada em `assets`; sem licença, não entra. Exceção de comentário (D-20261210-2105-e): captura de tela de **fonte primária pública** (relatório, post ou página oficial da empresa envolvida) pode aparecer enquanto a narração comenta aquele trecho: recorte só do trecho citado (citação ≤ 25 palavras), origem visível na tela, sem foto/vídeo/ilustração de terceiros e sem ser o vídeo inteiro.
 - **RN-MID-06 Pessoas e saúde/finanças:** pessoa real só citada com base em fonte pública; sem conselho médico/financeiro/jurídico individual; golpes são explicados sem ensinar a aplicá-los.
 - **RN-MID-07 Rotulagem:** conteúdo gerado/alterado por IA segue a rotulagem exigida por cada rede (conferir regra atual antes de publicar).
 - **RN-MID-08 Afiliado:** link rastreável por publicação, divulgação de afiliado visível, no máximo 2 programas até o Gate 4; só produto/ferramenta que o roteiro de fato cita.
