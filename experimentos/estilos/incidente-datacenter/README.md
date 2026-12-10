@@ -17,7 +17,7 @@ com `--guides`).
 |---|---|---|---|
 | `01-hook-{9x16,16x9}.mp4` | Hook | 8 s | tudo verde, pacotes fluindo; a partir de 3,4 s o campus apaga em onda (ilha 0 → ilha 2) |
 | `02-context-…` | Context | 12 s | pacotes entrando pelas portas; gateways falham um a um até 30/36 (83%); medidor de 10 gomos sem texto enche até 8,3 |
-| `03a-latent-bug-…` | Condição 1 | 8 s | um único gateway com um losango âmbar escondido na lateral; a câmera chega perto; nada acontece |
+| `03a-latent-bug-…` | Condição 1 | 8 s | um único gateway (ilha 2, canto da frente) com um losango âmbar escondido na lateral; a câmera chega perto; nada acontece |
 | `03b-maintenance-…` | Condição 2 | 8 s | 5 de 36 (~14%) recebem tampa de manutenção (lilás com faixa amarela) e apagam |
 | `03c-failover-…` | Condição 3 | 10 s | tampas mantidas; no pico, o tráfego da ilha 2 é despejado pela ponte na ilha compartilhada (pacotes âmbar maiores), que entra em sobrecarga (âmbar pulsando + tremor) e começa a falhar |
 | `04-domino-…` | Why it spread | 12 s | a ilha 0 falha; um orbe de falha anda pela ponte, a barreira de vidro trinca e se parte, a falha passa à ilha 1 e depois à ilha 2 |

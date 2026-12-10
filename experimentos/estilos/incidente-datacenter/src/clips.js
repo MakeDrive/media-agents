@@ -26,8 +26,11 @@ import { clamp, easeInOut, easeOutBounce, hash01, lerp, smooth, span } from './a
 
 /** Gateways que recebem tampa na manutencao (5 de 36 = 13,9%); 2 deles na ilha compartilhada. */
 export const MAINTENANCE_BLOCKS = [1, 14, 21, 27, 30];
-/** Gateway com o defeito latente (ilha 0, fileira da frente, coluna da direita: face +x a vista). */
-export const LATENT_BLOCK = 11;
+/**
+ * Gateway com o defeito latente: ilha 2, fileira da frente, coluna da direita (face +x a
+ * vista). Na ilha 0 a ponte passava rente ao losango e o encobria no zoom.
+ */
+export const LATENT_BLOCK = 35;
 const LATENT_ZOOM = 3.2;
 /** Quantos gateways falham no contexto: 30 de 36 = 83% (roteiro: "more than 80%"). */
 const CONTEXT_FAILS = 30;

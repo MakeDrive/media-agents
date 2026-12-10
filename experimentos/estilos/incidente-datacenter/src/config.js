@@ -23,23 +23,27 @@ export { makeRng };
 const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 
 /**
- * Clipes do video 002, um por batida do roteiro, com a duracao exata pedida
- * (segundos). A ordem e a da narrativa; o id vira o nome do arquivo de saida.
+ * Clipes do video 002, um por batida do roteiro, com a duracao NOMINAL =
+ * duracao da narracao da batida (segundos, voz sintetica; ver
+ * roteiros/narracao/002.json). A linha do tempo de cada clipe (clips.js) foi
+ * escrita sobre essa duracao e sincronizada com o inicio das frases; outra
+ * duracao (?duration= / --duration) estica ou encolhe so as fases calmas.
  */
 export const CLIPS = {
-  '01-hook': 8,
-  '02-context': 12,
-  '03a-latent-bug': 8,
-  '03b-maintenance': 8,
-  '03c-failover': 10,
-  '04-domino': 12,
-  '05-phishing': 8,
-  '06-lesson': 10,
+  '01-hook': 10.031,
+  '02-context': 14.362,
+  '03a-latent-bug': 23.525,
+  '03b-maintenance': 10.269,
+  '03c-failover': 16.823,
+  '04-domino': 15.309,
+  '05-recovery': 18.485,
+  '06-lesson': 22.349,
 };
 
 /** Clipe pedido na URL; desconhecido cai no primeiro (defensivo). */
 export const CLIP = Object.hasOwn(CLIPS, params.get('clip') ?? '') ? params.get('clip') : '01-hook';
-export const DURATION = CLIPS[CLIP];
+/** Duracao real do clipe (limites defensivos: 40% a 250% da nominal). */
+export const DURATION = numParam('duration', CLIPS[CLIP], CLIPS[CLIP] * 0.4, CLIPS[CLIP] * 2.5);
 export const FPS = numParam('fps', 30, 10, 60);
 export const SEED = numParam('seed', 7, 0, 99999);
 

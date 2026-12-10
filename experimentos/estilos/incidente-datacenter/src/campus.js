@@ -166,7 +166,11 @@ export function applyGatewayState(parts, st, t, phase = 0) {
     parts.ringMat.opacity = 0.85 * (1 - r);
   }
   if (parts.amber) {
+    // Losango so existe enquanto amber > 0 (o defeito "chega" com a atualizacao de julho).
     const a = clamp(st.amber || 0);
+    parts.amber.visible = a > 0.01;
+    parts.amber.userData.halo.visible = a > 0.01;
+    parts.amber.scale.set(0.6 * Math.min(1, a * 3), Math.min(1, a * 3), Math.min(1, a * 3));
     parts.amber.material.emissiveIntensity = 0.3 + 0.9 * a;
     parts.amber.userData.halo.material.opacity = 0.7 * a;
   }

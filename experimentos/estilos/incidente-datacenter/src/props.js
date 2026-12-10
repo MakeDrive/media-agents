@@ -1,13 +1,15 @@
 /**
  * Objetos de cena por batida do "incidente-datacenter": barreiras de vidro
- * entre as regioes (trincam e se partem no domino), envelopes falsos com
- * anzol (golpe depois da queda), medidor de LEDs sem texto (fracao de gateways
+ * entre as regioes (trincam e se partem no domino), envelopes (correio que
+ * volta a fluir; o anzol so aparece se pedido), chave de reparo, vigias das pontes, medidor de LEDs sem texto (fracao de gateways
  * fora) e bancada de teste com bloco sob carga de pico e escudo hexagonal.
  *
  * Fluxo de dados: scene.js cria tudo com `createProps(campus)`, liga as
  * barreiras as pontes com `attachBarriers(traffic.curves)` e chama `update(t, estado)` por quadro. Campos de estado lidos (clips.js):
  * `barriers[i] = { visible, crack, shatter }`, `envelopes[i] = { p, target }`,
- * `meter = { visible, frac }`, `bench = { visible, load, shield, fail }`.
+ * `meter = { visible, frac }`, `bench = { visible, load, shield, fail, blockScale, appear }`,
+ * `wrench = { island, p }` (chave de reparo) e `beacons` (0..1, vigias das pontes).
+ * Envelopes aceitam `hook: true` (anzol) e `enter` (correio legitimo entrando na porta).
  * O bloco de teste usa `createGatewayBlock`/`applyGatewayState` do campus (DRY).
  * Nenhum objeto leva texto, numero ou logotipo (RN-MID-13/14, RO-03).
  */
@@ -150,6 +152,39 @@ function createEnvelope() {
   return g;
 }
 
+// ---------------------------------------------------------------- chave de reparo
+/** Chave de boca de brinquedo (cabo + cabeca em anel aberto), simbolo da atualizacao de reparo. */
+function createWrench() {
+  const g = new THREE.Group();
+  const mat = toyMaterial(COLORS.capStripe, { emissive: COLORS.capStripe, emissiveIntensity: 0.25, roughness: 0.5 });
+  const handle = new THREE.Mesh(new RoundedBoxGeometry(0.26, 1.25, 0.16, 2, 0.08), mat);
+  const head = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.12, 10, 24, Math.PI * 1.45), mat);
+  head.position.y = 0.82;
+  head.rotation.z = Math.PI * 0.27 + Math.PI / 2;
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.08, 8, 20), mat);
+  tail.position.y = -0.72;
+  g.add(withShadow(handle), withShadow(head), withShadow(tail));
+  g.visible = false;
+  return g;
+}
+
+// ---------------------------------------------------------------- vigia das pontes
+/** Vigia de redirecionamento: esfera ciano sobre a ponte com anel que pulsa devagar (0,5 Hz). */
+function createBeacon(curve) {
+  const g = new THREE.Group();
+  curve.getPoint(0.27, g.position);
+  g.position.y += 0.45 * LAYOUT.islandScale;
+  g.scale.setScalar(LAYOUT.islandScale);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), toyMaterial(COLORS.shield, { emissive: COLORS.shield, emissiveIntensity: 0.6 }));
+  const ringMat = new THREE.MeshBasicMaterial({ color: COLORS.shield, transparent: true, opacity: 0, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 8, 32), ringMat);
+  faceCamera(ring);
+  g.add(eye, ring);
+  g.visible = false;
+  g.userData = { ring, ringMat };
+  return g;
+}
+
 // ---------------------------------------------------------------- medidor
 /** Base da camera como rotacao: x = direita da tela, y = cima da tela, z = para a camera. */
 function faceCamera(obj) {
@@ -239,6 +274,9 @@ function updateBench(b, st, t) {
   b.group.visible = !!(st && st.visible);
   if (!b.group.visible) return;
   applyGatewayState(b.block.parts, { fail: st.fail, load: st.load, shake: st.load * (1 - st.shield), ring: st.ring ?? -1 }, t, 0.3);
+  // Maquina de laboratorio menor (03a) x bloco de tamanho real (06).
+  b.block.group.scale.setScalar(st.blockScale ?? 1);
+  b.group.scale.setScalar(LAYOUT.islandScale * 1.15 * clamp(st.appear ?? 1, 0.001, 1));
   const s = clamp(st.shield);
   b.shield.visible = s > 0.001;
   const e = easeOutBack(s);
@@ -254,14 +292,18 @@ export function createProps(campus) {
     curves.forEach((c, i) => {
       const b = createBarrier(c, 40 + i * 13);
       barriers.push(b);
-      group.add(b.group);
+      const beacon = createBeacon(c);
+      beacons.push(beacon);
+      group.add(b.group, beacon);
     });
   }
   const envelopes = Array.from({ length: ENVELOPE_COUNT }, () => createEnvelope());
   for (const e of envelopes) group.add(e);
   const meter = createMeter();
   const bench = createBench();
-  group.add(meter.group, bench.group);
+  const wrench = createWrench();
+  const beacons = [];
+  group.add(meter.group, bench.group, wrench);
   const camTo = new THREE.Vector3(...CAM_TO);
 
   /** Envelope i: voa de fora da tela (arco) ate a frente da porta do gateway alvo e fica balancando. */
@@ -278,8 +320,37 @@ export function createProps(campus) {
     e.position.y += Math.sin(Math.PI * k) * 1.5 + (p >= 1 ? 0.08 * Math.sin(2 * Math.PI * 0.6 * t + i) : 0);
     faceCamera(e);
     e.rotateZ(0.18 * Math.sin(2 * Math.PI * 0.5 * t + i * 1.7) + side * 0.25 * (1 - k));
-    e.scale.setScalar(LAYOUT.islandScale * 1.25 * clamp(p * 5));
+    // Correio legitimo (05-recovery): sem anzol e entra na porta (encolhe) depois de chegar.
+    const enter = clamp(st.enter ?? 0);
+    e.userData.dangle.visible = st.hook === true;
+    e.scale.setScalar(LAYOUT.islandScale * (st.size ?? 1.25) * clamp(p * 5) * (1 - enter));
+    e.visible = e.visible && enter < 0.999;
     e.userData.dangle.rotation.z = 0.25 * Math.sin(2 * Math.PI * 0.7 * t + i);
+  }
+
+  /** Chave de reparo: desce sobre o centro da ilha `island`, gira um quarto de volta e some. */
+  function updateWrench(st) {
+    wrench.visible = !!st && st.p > 0 && st.p < 1;
+    if (!wrench.visible) return;
+    const c = campus.islands[st.island].group.position;
+    const drop = clamp(st.p / 0.45);
+    const out = clamp((st.p - 0.75) / 0.25);
+    wrench.position.copy(c).add(tmp.set(0, (3.2 + 3 * (1 - easeOutBack(drop))) * LAYOUT.islandScale, 0)).addScaledVector(camTo, 2);
+    faceCamera(wrench);
+    wrench.rotateZ(-0.6 + 1.2 * clamp((st.p - 0.4) / 0.3));
+    wrench.scale.setScalar(LAYOUT.islandScale * 1.3 * (1 - out) + 0.001);
+  }
+
+  function updateBeacons(st, t) {
+    beacons.forEach((b) => {
+      const v = clamp(st ?? 0);
+      b.visible = v > 0.001;
+      if (!b.visible) return;
+      b.scale.setScalar(LAYOUT.islandScale * easeOutBack(v) + 0.001);
+      const r = (0.5 * t) % 1;
+      b.userData.ring.scale.setScalar(1 + 1.6 * r);
+      b.userData.ringMat.opacity = 0.7 * (1 - r) * v;
+    });
   }
 
   function update(t, st) {
@@ -287,6 +358,8 @@ export function createProps(campus) {
     envelopes.forEach((e, i) => updateEnvelope(e, st.envelopes?.[i], t, i));
     updateMeter(meter, st.meter);
     updateBench(bench, st.bench, t);
+    updateWrench(st.wrench);
+    updateBeacons(st.beacons, t);
   }
 
   return { group, update, bench, attachBarriers };
