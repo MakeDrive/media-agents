@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incidente Datacenter</title>
+<!--
+  Pagina do estilo "incidente-datacenter" (B-roll do video 002). Servida pelo
+  serve.mjs a partir de experimentos/estilos/ (para reusar modulos do
+  harness iso-ilha-flutuante). Parametros: ?clip=01-hook&aspect=9x16|16x9&scale=1&guides=1.
+  Sem texto em tela de proposito.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #e9ebf7; overflow: hidden; }
+  #stage { height: 100%; display: flex; align-items: center; justify-content: center; }
+  #view { max-height: 100vh; max-width: 100vw; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+<script type="module">
+  import { createExperiment } from './src/scene.js';
+  import { DURATION } from './src/config.js';
+  const canvas = document.getElementById('view');
+  const exp = createExperiment(canvas);
+  window.renderFrame = (t) => { exp.renderAt(t); return canvas.toDataURL('image/png'); };
+  window.experimentReady = true;
+  // Ao vivo: o relogio so serve para visualizar (repete o clipe); a captura usa renderFrame(t).
+  if (!new URLSearchParams(location.search).has('capture')) {
+    const tick = (ms) => { exp.renderAt((ms / 1000) % DURATION); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+</script>
+</body>
+</html>
