@@ -6,10 +6,12 @@ em 2D, plano, sobre fundo azul-marinho (`#0B1020`) com grade de planta discreta;
 operações, sem miniatura de brinquedo (decisão do usuário: o nicho de incidentes não pode lembrar o
 segmento "mini worlds").
 
-- **Regiões** = zonas retangulares contornadas, com cantoneiras. A do meio é a compartilhada.
-- **Gateways** = racks (retângulos com ranhuras) com LED de estado; 12 por região, 36 no total.
-- **Tráfego** = pontos luminosos em linhas finas: entrada de cada rack (porta → espinha → alimentador →
-  rack) e duas faixas por ligação entre regiões (uma por sentido).
+- **Regiões** = zonas de cantos arredondados, com cantoneiras. A do meio é a compartilhada.
+- **Gateways** = racks simples (retângulo arredondado + um LED no centro, traço grosso); 9 por região
+  (3x3), 27 no total.
+- **Tráfego** = pontos luminosos com brilho e rastro curto, fazendo curva nos caminhos de cantos
+  arredondados: entrada de cada rack (porta → espinha → alimentador → rack) e duas faixas por ligação
+  entre regiões (uma por sentido).
 - **Anteparos** = barreiras atravessando as ligações, que trincam e se partem.
 - **Medidor** = barra de 10 células; **atualização/reparo** = chip que desliza até a região e deixa a
   marca no canto de cada rack; **vigias** = losango com anel lento sobre as ligações; **guardas** =
@@ -18,7 +20,12 @@ segmento "mini worlds").
 Estado nunca só por cor: **saudável** = LED ciano cheio e fixo; **sobrecarga** = LED âmbar + anel
 pulsando a 0,8 Hz (+ tremor); **falha** = X vermelho sobre o rack, brilho oscilando a 1 Hz (cosseno,
 sem clarão); **desligado** = LED cinza vazado; **retirado** = hachura diagonal cinza. Defeito latente =
-losango âmbar pequeno no canto do rack.
+losango âmbar no canto de cima do rack; marca do chip (atualizado) no canto de baixo.
+
+Movimento fluido: toda troca de estado é rampa suave (cor do LED e do contorno fundem em ~0,3–0,5 s), o
+X de falha se desenha traço a traço, os pulsos sobem e descem por seno (≤ 1 Hz), a falha em cascata é
+uma onda contínua (rampas que se sobrepõem), o chip desliza com easing e a câmera anda por
+quadros-chave com easeInOut, sem trava de borda (a grade é desenhada só na área visível).
 
 Premissas de produção: ninguém em câmera; narração por voz sintética com legenda em inglês queimada
 depois. Os **18% de baixo** ficam sem ação-chave (`CAPTION_SAFE_FRACTION`; conferir com `--guides`).
@@ -28,17 +35,17 @@ depois. Os **18% de baixo** ficam sem ação-chave (`CAPTION_SAFE_FRACTION`; con
 | Arquivo (`out/`) | Duração | Quadros | O que se vê (sincronizado com as frases) |
 |---|---|---|---|
 | `01-hook-{9x16,16x9}.mp4` | 10,031 s | 301 | tudo saudável e fluindo; apaga em onda; no escuro acende o losango âmbar e a câmera chega perto |
-| `02-context-…` | 14,362 s | 431 | câmera abre das entradas da região do meio para o diagrama; a partir de 9,6 s, 30/36 (83%) falham; medidor enche até 8,3 células |
+| `02-context-…` | 14,362 s | 431 | câmera abre das entradas da região do meio para o diagrama; a partir de 9,6 s, 22/27 (81%) falham; medidor enche até 8,1 células |
 | `03a-latent-bug-…` | 23,525 s | 706 | chip de julho passa região a região; um rack fica com losango âmbar; zoom; sob carga ele trava (hipótese); bancada com máquina menor passa; meses calmos |
-| `03b-maintenance-…` | 10,269 s | 309 | 5 de 36 (~14%) recebem hachura e apagam; folga |
+| `03b-maintenance-…` | 10,269 s | 309 | 4 de 27 (~15%) recebem hachura e apagam; folga |
 | `03c-failover-…` | 16,823 s | 505 | tráfego da região 2 vai à compartilhada (normal); no pico, sobrecarga (âmbar) e falhas |
-| `04-domino-…` | 15,309 s | 460 | um rack cai, vizinhos sobrecarregam e caem um a um; orbe de falha empurra o anteparo, que trinca e se parte; a falha passa às outras regiões |
+| `04-domino-…` | 15,309 s | 460 | um rack cai, vizinhos sobrecarregam e caem numa onda contínua; orbe de falha empurra o anteparo, que trinca e se parte; a falha passa às outras regiões |
 | `05-recovery-…` | 18,485 s | 555 | racks religam e são derrubados de novo pela fila (3 vezes); chip de reparo por lotes (região 0, região 1, meia região 2, outra meia); ficam saudáveis; tráfego vira envelopes estilizados |
 | `06-lesson-…` | 22,349 s | 671 | losango âmbar; bancada passa no teste; máquina cresce (capacidade); vigias; guardas e anteparos; teste de failover sob pico com escudo; tudo saudável |
 
 Todos: 30 fps (quadros = teto de duração × 30), H.264 yuv420p, `+faststart`, sem áudio, < 12 MB.
 9:16 = 1080x1920 (regiões empilhadas, coluna da direita para medidor e bancada); 16:9 = 1920x1080
-(regiões lado a lado, faixa de cima para medidor e bancada).
+(regiões grandes lado a lado, centradas na área útil; faixa de cima para medidor e bancada).
 
 ## Como renderizar
 
@@ -61,10 +68,10 @@ lento. Custo: ~0,08 s/quadro (todos os clipes, as duas proporções em paralelo,
 ## Organização
 
 - `src/config.js`: clipes e durações, proporção/resolução, faixa de legenda, paleta.
-- `src/layout.js`: geometria em pixels (zonas, racks e caminhos de entrada, ligações, bancada, medidor).
-- `src/clips.js`: linha do tempo pura de cada clipe (t → estado) e `warpTime`.
-- `src/draw.js`: primitivas de desenho (grade, zona, rack, pacote, chip, anteparo, orbe, medidor).
-- `src/scene.js`: contexto dos clipes, câmera 2D e ordem de desenho por quadro.
+- `src/layout.js`: geometria em pixels (zonas, racks e caminhos arredondados de entrada, ligações, bancada, medidor).
+- `src/clips.js`: linha do tempo pura de cada clipe (t → estado), câmera por quadros-chave e `warpTime`.
+- `src/draw.js`: primitivas de desenho (grade, zona, rack, pacote com rastro, chip, anteparo, orbe, medidor).
+- `src/scene.js`: contexto dos clipes, câmera 2D (sem trava) e ordem de desenho por quadro.
 - `src/anim.js`: rampas, easings, pisca suave e sorteio por índice.
 
 ## Dívida DRY registrada

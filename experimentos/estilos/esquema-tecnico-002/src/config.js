@@ -2,8 +2,9 @@
  * Configuracao central do estilo "esquema-tecnico-002": diagrama de rede em 2D
  * (linguagem de planta tecnica / painel de operacoes) usado como B-roll do
  * video 002 (queda global de nov/2026). Fundo azul-marinho com grade de planta,
- * tres regioes como zonas retangulares contornadas, gateways como racks com
- * LED de estado, trafego como pontos luminosos em linhas finas. Sem texto,
+ * tres regioes como zonas retangulares contornadas, gateways como racks simples
+ * (retangulo arredondado com um LED no centro), trafego como pontos luminosos
+ * com rastro curto em caminhos de cantos arredondados. Sem texto,
  * digitos, logotipo ou marca; sem audio.
  *
  * Fluxo de dados: o render.mjs passa a linha de comando pela URL
@@ -66,9 +67,9 @@ export const U = Math.min(W, H) / 1080;
  */
 export const CAPTION_SAFE_FRACTION = 0.18;
 
-/** Grade de gateways por regiao: 4 colunas x 3 fileiras = 12; 36 no total. */
+/** Grade de gateways por regiao: 3 colunas x 3 fileiras = 9; 27 no total (menos elementos, leitura mais limpa). */
 export const ISLAND_COUNT = 3;
-export const GRID_COLS = 4;
+export const GRID_COLS = 3;
 export const GRID_ROWS = 3;
 export const BLOCKS_PER_ISLAND = GRID_COLS * GRID_ROWS;
 export const BLOCK_COUNT = ISLAND_COUNT * BLOCKS_PER_ISLAND;

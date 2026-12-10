@@ -13,14 +13,18 @@
  * volta para scene.js, que desenha racks, trafego, barreiras, medidor, bancada,
  * chip de atualizacao, vigias e guardas.
  *
+ * Camera: `camKeys` interpola quadros-chave [t, alvo, zoom] com easeInOut (foco
+ * linear, zoom em escala log), sem troca brusca de alvo nem trava de borda.
+ * Toda mudanca de estado e rampa suave (>= 0,3 s), para cor e forma fundirem.
+ *
  * Batidas:
  * 01 hook: tudo saudavel e fluindo, apaga em onda; no escuro acende o losango ambar (o bug de julho).
- * 02 context: entradas recebendo trafego; 30 de 36 (83%) falham em sequencia; medidor de barras.
+ * 02 context: entradas recebendo trafego; 22 de 27 (81%) falham em sequencia; medidor de barras.
  * 03a latent: chip de atualizacao passa pelas regioes e deixa um losango ambar num rack; sob carga ele
  *     trava (hipotese); a bancada com maquina menor passa no teste; meses sem nada.
- * 03b maintenance: 5 de 36 (~14%) sao retirados (hachura); sobra folga.
+ * 03b maintenance: 4 de 27 (~15%) sao retirados (hachura); sobra folga.
  * 03c failover: trafego da regiao 2 vai para a compartilhada (normal); no pico ela sobrecarrega e falha.
- * 04 domino: um rack cai, a carga vai aos vizinhos, que caem um a um; a barreira segura, trinca e se
+ * 04 domino: um rack cai, a carga vai aos vizinhos, que caem numa onda continua; a barreira segura, trinca e se
  *     parte; a falha passa as outras regioes.
  * 05 recovery: quem religa e derrubado pela fila; chip de reparo aplicado por lotes (regiao inteira,
  *     meia regiao); tudo fica saudavel; trafego de correio volta.
@@ -30,15 +34,17 @@
 import { BLOCK_COUNT, BLOCKS_PER_ISLAND, GRID_COLS } from './config.js';
 import { clamp, easeInOut, hash01, lerp, smooth, span } from './anim.js';
 
-/** Racks retirados na manutencao (5 de 36 = 13,9%); 2 deles na regiao compartilhada. */
-export const MAINTENANCE_BLOCKS = [1, 14, 21, 27, 30];
+/** Racks retirados na manutencao (4 de 27 = 14,8%, "about 14%"); 2 deles na regiao compartilhada (9..17). */
+export const MAINTENANCE_BLOCKS = [1, 11, 15, 22];
 /** Rack com o defeito latente: regiao 2, fileira de baixo, coluna da direita. */
-export const LATENT_BLOCK = 35;
+export const LATENT_BLOCK = 26;
 const LATENT_ZOOM = 2.6;
 /** Zoom na bancada (no 9:16 ela mora na coluna estreita da direita). */
 const BENCH_ZOOM = 2.0;
-/** Quantos racks falham no contexto: 30 de 36 = 83% ("more than 80%"). */
-const CONTEXT_FAILS = 30;
+/** Quantos racks falham no contexto: 22 de 27 = 81,5% ("more than 80%"). */
+const CONTEXT_FAILS = 22;
+/** Rampa padrao de falha: longa o bastante para o X se desenhar e a cor fundir. */
+const FAIL_RAMP = 0.5;
 /** Cor do chip: atualizacao de julho (neutra) x reparo (ciano). */
 const CHIP_JULY = 'july';
 const CHIP_REPAIR = 'repair';
@@ -70,13 +76,24 @@ const both = (v) => [v, v];
 /** Losango ambar "vivo": pulso lento (periodo 4 s) sobre um nivel base. */
 const amberPulse = (t, level) => level * (0.7 + 0.3 * Math.sin(2 * Math.PI * 0.25 * t));
 
-/** Camera 2D: k = 0 plano geral; k = 1 centrada em `p` com `zoom`. */
-function cameraOn(ctx, p, k, zoom) {
-  return { zoom: lerp(1, zoom, k), fx: lerp(ctx.anchor[0], p[0], k), fy: lerp(ctx.anchor[1], p[1], k) };
+/**
+ * Camera 2D por quadros-chave `[t, alvo, zoom]` (alvo null = plano geral, no
+ * anchor). Entre duas chaves: easeInOut no foco e no zoom (log); antes da
+ * primeira e depois da ultima, segura. Uma chave so muda de alvo com
+ * movimento continuo, entao nao ha salto ao trocar de assunto.
+ */
+function camKeys(ctx, t, keys) {
+  const at = (key) => ({ zoom: key[2], fx: (key[1] || ctx.anchor)[0], fy: (key[1] || ctx.anchor)[1] });
+  if (t <= keys[0][0]) return at(keys[0]);
+  for (let i = 1; i < keys.length; i++) {
+    if (t > keys[i][0]) continue;
+    const a = at(keys[i - 1]);
+    const b = at(keys[i]);
+    const k = easeInOut(span(keys[i - 1][0], keys[i][0], t));
+    return { zoom: Math.exp(lerp(Math.log(a.zoom), Math.log(b.zoom), k)), fx: lerp(a.fx, b.fx, k), fy: lerp(a.fy, b.fy, k) };
+  }
+  return at(keys[keys.length - 1]);
 }
-
-/** Respiracao lenta de zoom (camera viva, sem enjoo). */
-const drift = (ctx, t, dur, amount = 0.04) => cameraOn(ctx, ctx.anchor, 1, 1 + amount * (t / dur));
 
 // 01-hook (10,031 s). F1 0,0 "couldn't open their mailbox" | F2 6,15 "a bug ... since July".
 function hook(t, ctx) {
@@ -92,7 +109,7 @@ function hook(t, ctx) {
   st.dim = 0.6 * smooth(start + 0.2, start + sweep + 0.5, t);
   // F2: no escuro, o losango ambar acende (o bug que estava ali desde julho) e a camera se aproxima.
   st.blocks[LATENT_BLOCK].amber = amberPulse(t, smooth(6.1, 6.9, t));
-  st.camera = cameraOn(ctx, ctx.blocks[LATENT_BLOCK].amberScreen, easeInOut(span(6.3, 9.4, t)), 1.9);
+  st.camera = camKeys(ctx, t, [[6.3, null, 1], [9.4, ctx.blocks[LATENT_BLOCK].amberScreen, 1.9]]);
   return st;
 }
 
@@ -102,8 +119,8 @@ function context(t, ctx) {
   let sum = 0;
   ctx.failOrder.forEach((i, j) => {
     if (j >= CONTEXT_FAILS) return;
-    const T = 9.6 + 3.4 * (j / (CONTEXT_FAILS - 1)) ** 0.85;
-    st.blocks[i].fail = smooth(T, T + 0.3, t);
+    const T = 9.6 + 3.2 * (j / (CONTEXT_FAILS - 1)) ** 0.85;
+    st.blocks[i].fail = smooth(T, T + FAIL_RAMP, t);
     sum += st.blocks[i].fail;
   });
   const frac = sum / BLOCK_COUNT;
@@ -112,7 +129,7 @@ function context(t, ctx) {
   st.lanes = [both(1 - 0.85 * frac), both(1 - 0.85 * frac)];
   st.dim = 0.35 * frac;
   // F1: comeca perto da entrada da regiao compartilhada e abre para o diagrama inteiro.
-  st.camera = cameraOn(ctx, ctx.zoneEntry[1], 1 - easeInOut(span(0.4, 5.5, t)), 1.8);
+  st.camera = camKeys(ctx, t, [[0.4, ctx.zoneEntry[1], 1.8], [5.5, null, 1]]);
   return st;
 }
 
@@ -147,11 +164,10 @@ function latent(t, ctx) {
   // F3/F4: perto do losango; sob carga pesada o rack trava (ambar + tremor), como hipotese.
   st.inbound[2] = 1 + heavy;
   Object.assign(st.blocks[LATENT_BLOCK], { load: heavy, shake: heavy });
-  const onAmber = easeInOut(span(7.9, 10.4, t)) * (1 - easeInOut(span(16.4, 17.4, t)));
-  const onBench = easeInOut(span(16.9, 17.9, t)) * (1 - easeInOut(span(20.4, 21.6, t)));
-  st.camera = onBench > 0.001 && t > 16.9
-    ? cameraOn(ctx, ctx.benchCenter, onBench, BENCH_ZOOM)
-    : cameraOn(ctx, ctx.blocks[LATENT_BLOCK].amberScreen, onAmber, LATENT_ZOOM);
+  // Do losango a bancada num movimento so (sem voltar ao plano geral no meio).
+  const amberAt = ctx.blocks[LATENT_BLOCK].amberScreen;
+  st.camera = camKeys(ctx, t, [[7.9, null, 1], [10.4, amberAt, LATENT_ZOOM], [16.3, amberAt, LATENT_ZOOM],
+    [17.9, ctx.benchCenter, BENCH_ZOOM], [20.4, ctx.benchCenter, BENCH_ZOOM], [21.6, null, 1]]);
   // F5: a bancada do laboratorio usa uma maquina menor e passa no teste.
   st.bench = benchState(t, { show: 17.3, hide: 20.7, ring: t >= 19.0 && t < 19.8 ? span(19.0, 19.8, t) : -1, blockScale: 0.55 });
   return st;
@@ -164,7 +180,8 @@ const capAt = (t, T) => ({ cap: smooth(T, T + 0.6, t), off: smooth(T + 0.3, T + 
 function maintenance(t, ctx) {
   const st = baseState();
   MAINTENANCE_BLOCKS.forEach((i, j) => Object.assign(st.blocks[i], capAt(t, 0.9 + 1.0 * j)));
-  st.camera = drift(ctx, t, 10.3);
+  // Respiracao lenta de zoom (camera viva, sem enjoo).
+  st.camera = camKeys(ctx, t, [[0, null, 1], [10.3, null, 1.04]]);
   return st;
 }
 
@@ -178,7 +195,8 @@ function failover(t, ctx) {
   st.inbound = [1.2 + 0.8 * peak, 1.2 + 0.4 * divert + 0.8 * peak, lerp(1.2, 0, smooth(1.5, 3.5, t))];
   st.lanes = [both(1 + peak), [1 - 0.8 * smooth(1.5, 3, t), 1 + 1.5 * divert + 1.5 * peak]];
   st.laneHot = [[0, 0], [0, peak]];
-  const failing = [16, 18, 13, 15, 19, 22];
+  // 5 dos 7 racks em operacao na regiao compartilhada caem no fim (os de manutencao ja estao fora).
+  const failing = [13, 16, 10, 14, 17];
   let j = 0;
   for (const i of blocksOf(1)) {
     if (MAINTENANCE_BLOCKS.includes(i)) continue;
@@ -186,11 +204,11 @@ function failover(t, ctx) {
     s.load = smooth(9.4 + 0.2 * j, 10.8 + 0.2 * j, t);
     s.shake = s.load * smooth(11.5, 13.0, t);
     const f = failing.indexOf(i);
-    if (f >= 0) s.fail = smooth(14.5 + 0.3 * f, 14.85 + 0.3 * f, t);
+    if (f >= 0) s.fail = smooth(14.4 + 0.3 * f, 14.4 + 0.3 * f + FAIL_RAMP, t);
     j++;
   }
   // Camera desce devagar para a regiao compartilhada no pico.
-  st.camera = cameraOn(ctx, ctx.zoneCenter[1], easeInOut(span(8.6, 12.0, t)), 1.3);
+  st.camera = camKeys(ctx, t, [[8.6, null, 1], [12.0, ctx.zoneCenter[1], 1.3]]);
   return st;
 }
 
@@ -215,32 +233,31 @@ function orbOnLink(t, t0, link, travel, hold, cross) {
 // F3 5,19 "fell one by one" | F4 9,95 "walls should have stopped it" | F5 12,68 "they didn't".
 function domino(t, ctx) {
   const st = baseState();
-  // Regiao 0: do mais longe da ligacao para o mais perto; o primeiro cai sozinho (F1), os outros em fila (F3).
+  // Regiao 0: do mais longe da ligacao para o mais perto; o primeiro cai sozinho (F1), os outros numa
+  // onda continua (F3): rampas de 0,7 s que se sobrepoem, com a sobrecarga chegando antes de cada falha.
   ctx.island0Order.forEach((i, j) => {
-    const T = j === 0 ? 0.6 : 5.2 + 3.5 * ((j - 1) / (BLOCKS_PER_ISLAND - 2));
-    const pre = j === 0 ? 0 : smooth(T - 0.7, T - 0.2, t);
-    Object.assign(st.blocks[i], { fail: smooth(T, T + 0.3, t), load: pre, shake: pre });
+    const T = j === 0 ? 0.6 : 5.2 + 3.3 * ((j - 1) / (BLOCKS_PER_ISLAND - 2));
+    const pre = j === 0 ? 0 : smooth(T - 1.1, T - 0.1, t);
+    Object.assign(st.blocks[i], { fail: smooth(T, T + 0.7, t), load: pre, shake: 0.6 * pre });
   });
   st.inbound[0] = 1 + 0.8 * smooth(0.8, 2.0, t);
   const starts = [0, 13.1, 14.9];
   for (const k of [1, 2]) {
     for (const i of blocksOf(k)) {
       const T = starts[k] + (k === 1 ? 1.2 : 0.9) * ctx.blocks[i].wEntry + 0.12 * hash01(i, 5);
-      st.blocks[i].fail = smooth(T, T + 0.3, t);
+      st.blocks[i].fail = smooth(T, T + FAIL_RAMP, t);
     }
   }
   st.lanes = [both(1 - 0.9 * smooth(6.0, 9.0, t)), both(1 - 0.9 * smooth(13.4, 14.6, t))];
   st.orb = orbOnLink(t, 8.9, 0, 1.1, 2.6, 0.7) || orbOnLink(t, 13.6, 1, 0.55, 0.35, 0.6);
   st.barriers = [
-    { visible: true, appear: 1, crack: smooth(11.2, 12.4, t), shatter: span(12.6, 14.2, t) },
-    { visible: true, appear: 1, crack: smooth(14.15, 14.45, t), shatter: span(14.5, 15.9, t) },
+    { visible: true, appear: 1, crack: smooth(11.2, 12.4, t), shatter: smooth(12.6, 14.2, t) },
+    { visible: true, appear: 1, crack: smooth(14.1, 14.5, t), shatter: smooth(14.5, 15.9, t) },
   ];
   st.dim = 0.25 * smooth(5, 15, t);
   // Camera acompanha: regiao 0 (F1-F3), barreira 1 (F4), abre no fim (F5).
-  const onZone0 = easeInOut(span(0.2, 2.0, t)) * (1 - easeInOut(span(8.6, 9.8, t)));
-  const onWall = easeInOut(span(8.6, 9.8, t)) * (1 - easeInOut(span(12.8, 14.0, t)));
-  const p = onWall > 0 ? ctx.linkMid[0] : ctx.zoneCenter[0];
-  st.camera = cameraOn(ctx, p, Math.max(onZone0, onWall), onWall > 0 ? 2.0 : 1.25);
+  st.camera = camKeys(ctx, t, [[0.2, null, 1], [2.0, ctx.zoneCenter[0], 1.25], [8.6, ctx.zoneCenter[0], 1.25],
+    [9.8, ctx.linkMid[0], 2.0], [12.8, ctx.linkMid[0], 2.0], [14.0, null, 1]]);
   return st;
 }
 
@@ -251,7 +268,7 @@ function relight(t, a, b) {
 }
 
 /** Lotes do reparo: [regiao, colunas, inicio do chip]; o lote religa ~0,9 s depois do chip. */
-const REPAIR_BATCHES = [[0, [0, 1, 2, 3], 7.6], [1, [0, 1, 2, 3], 9.6], [2, [0, 1], 11.4], [2, [2, 3], 13.0]];
+const REPAIR_BATCHES = [[0, [0, 1, 2], 7.6], [1, [0, 1, 2], 9.6], [2, [0, 1], 11.4], [2, [2], 13.0]];
 
 // 05-recovery (18,485 s). F1 0 "flattened by the waiting traffic" | F2 3,89 "rollback didn't help" |
 // F3 7,54 "update ... back in batches" | F4 15,35 "mail access ... recover".
@@ -260,7 +277,7 @@ function recovery(t, ctx) {
   for (const s of st.blocks) s.fail = 1;
   st.inbound = [1.6, 1.6, 1.6];
   // F1/F2: tres tentativas de religar; a fila de pacotes parados entra de uma vez e derruba de novo.
-  for (const [i, a, b] of [[9, 0.6, 1.6], [22, 2.0, 3.0], [33, 4.6, 5.8]]) {
+  for (const [i, a, b] of [[7, 0.6, 1.6], [16, 2.0, 3.0], [25, 4.6, 5.8]]) {
     Object.assign(st.blocks[i], relight(t, a, b));
     st.inbound[islandOf(i)] += 0.8 * smooth(a - 0.2, a + 0.2, t) * (1 - smooth(b, b + 0.4, t));
   }
@@ -272,7 +289,7 @@ function recovery(t, ctx) {
     for (const i of blocksOf(k)) {
       if (!cols.includes(i % GRID_COLS)) continue;
       const T = w0 + 0.9 + 0.3 * hash01(i, 8);
-      const ok = smooth(T, T + 0.3, t);
+      const ok = smooth(T, T + 0.4, t);
       const s = st.blocks[i];
       Object.assign(s, { fail: Math.min(s.fail, 1 - ok), load: s.load * (1 - ok), shake: s.shake * (1 - ok), patched: ok });
       if (t >= T && t < T + 0.8) s.ring = span(T, T + 0.8, t);
@@ -286,7 +303,7 @@ function recovery(t, ctx) {
   // F4: o trafego de correio volta (pacotes viram envelopes estilizados, sem texto).
   st.mail = smooth(14.4, 15.4, t);
   // F1: perto da primeira tentativa de religar (regiao 0); depois plano geral para os lotes.
-  st.camera = cameraOn(ctx, ctx.zoneCenter[0], 1 - easeInOut(span(1.8, 3.4, t)), 1.4);
+  st.camera = camKeys(ctx, t, [[1.8, ctx.zoneCenter[0], 1.4], [3.4, null, 1]]);
   return st;
 }
 
@@ -315,11 +332,8 @@ function lesson(t, ctx) {
   st.laneHot = [[0, 0], [0, peak]];
   st.inbound = [1 + 0.6 * peak, 1 + 0.6 * peak, 1 + 0.6 * peak];
   // F1 perto do losango; F4 perto da bancada; resto em plano geral.
-  const onAmber = 1 - easeInOut(span(1.6, 3.0, t));
-  const onBench = easeInOut(span(15.2, 16.2, t)) * (1 - easeInOut(span(19.2, 20.4, t)));
-  st.camera = onAmber > 0.001
-    ? cameraOn(ctx, ctx.blocks[LATENT_BLOCK].amberScreen, onAmber, 2.2)
-    : cameraOn(ctx, ctx.benchCenter, onBench, BENCH_ZOOM);
+  st.camera = camKeys(ctx, t, [[1.6, ctx.blocks[LATENT_BLOCK].amberScreen, 2.2], [3.0, null, 1],
+    [15.2, null, 1], [16.2, ctx.benchCenter, BENCH_ZOOM], [19.2, ctx.benchCenter, BENCH_ZOOM], [20.4, null, 1]]);
   return st;
 }
 
@@ -368,7 +382,7 @@ export function clipState(clip, t, ctx, duration, nominal) {
   const def = CLIP_DEFS[clip] || CLIP_DEFS['01-hook'];
   const tn = warpTime(clamp(t, 0, duration), nominal, duration, def.idle);
   const st = def.build(tn, ctx);
-  st.camera = st.camera || cameraOn(ctx, ctx.anchor, 0, 1);
+  st.camera = st.camera || camKeys(ctx, tn, [[0, null, 1]]);
   st.time = tn;
   return st;
 }

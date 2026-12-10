@@ -1,10 +1,10 @@
 /**
- * Funcoes de tempo puras do "incidente-datacenter": rampas suaves, easings e
- * sorteio deterministico por indice. Nao tocam em three.js.
+ * Funcoes de tempo puras do "esquema-tecnico-002": rampas suaves, easings e
+ * sorteio deterministico por indice. Nao desenham nada.
  *
  * Fluxo de dados: clips.js monta o estado de cada quadro com `smooth`/`span`
- * e easings a partir de t; campus.js, traffic.js e props.js usam `blink` e
- * `hash01` para piscar e variar sem relogio real (render deterministico).
+ * e easings a partir de t; scene.js e draw.js usam `blink`, `easeOutBack` e
+ * `hash01` para pulsar e variar sem relogio real (render deterministico).
  */
 
 /** Limita x a [a, b]. */
@@ -41,6 +41,9 @@ export function easeOutBounce(x) {
   const u = k - 2.625 / d;
   return n * u * u + 0.984375;
 }
+
+/** Saida suave (cubica): rapido no comeco, pousa devagar. */
+export const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
 
 /** Entrada e saida suaves (cubica). */
 export const easeInOut = (x) => { const k = clamp(x); return k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2; };
