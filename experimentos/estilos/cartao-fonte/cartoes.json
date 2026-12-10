@@ -24,8 +24,8 @@
       "recorte": ["Actions Taken (All times UTC)", "during this period, automated mitigations applied."],
       "destaques": [
         {
-          "trecho": "01:07AM - The automated failover system moved Teams traffic onto the network gateway front end servers shared with Exchange Online.",
-          "narracao": ["1:07", "Exchange"]
+          "trecho": "The automated failover system moved Teams traffic",
+          "narracao": ["automated failover", "Teams traffic"]
         },
         {
           "trecho": "Isolated server failures began in some regions during this period",

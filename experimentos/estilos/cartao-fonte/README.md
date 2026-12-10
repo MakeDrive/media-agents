@@ -3,13 +3,16 @@
 Cena em que a narração lê e comenta um trecho da **fonte primária oficial** (D-20261210-2105-e;
 exceção de comentário da RN-MID-05). Composição:
 
-- **Fundo**: laço calmo do esquema técnico (grade de planta azul-marinho, diagrama de rede, pontos
-  ciano fluindo) = 9 s saudáveis do `02-context` do `esquema-tecnico-002`, em câmera lenta quando a
-  narração é mais longa (mistura de quadros, sem tranco), desfocado (sigma 6) e a ~42% do brilho.
+- **Fundo**: laço calmo do esquema técnico em "papel técnico" (papel quente, traço de tinta, sem
+  brilho nem neon; D-20261210-2122-f) = 9 s saudáveis do `02-context` do `esquema-tecnico-002`, em
+  câmera lenta quando a narração é mais longa (mistura de quadros, sem tranco), levemente desfocado
+  (sigma 4) e quase sem escurecer (94%), para o papel continuar claro.
+- **Cores**: todas vêm de `../s1-paleta/paleta.js` (objeto `S1`: `paper`, `paperShadow`, `highlight`,
+  `frameBar`, `frameText`, `off`, `hatch`), lido pelo `renderiza.py`; nenhum literal de cor próprio.
 - **Frente**: recorte da fonte (só o parágrafo do trecho, nunca a página) numa moldura de documento:
   cantos arredondados, sombra suave, barra de cima com a **origem** em texto pequeno (centrada, para
   continuar à vista no zoom do 9:16). Entra deslizando e aparecendo (1 s, ease-out), aproxima devagar
-  (Ken Burns) e um **marca-texto âmbar translúcido** varre o trecho citado no instante em que a
+  (Ken Burns) e um **marca-texto amarelo translúcido** (`S1.highlight`) varre o trecho citado no instante em que a
   narração o diz (início/fim estimados pela posição das palavras-chave dentro das frases do
   `tempos.json`).
 - **9:16**: começa com o cartão inteiro (origem legível) e, ~1 s antes da citação, aproxima até a letra
@@ -27,7 +30,7 @@ exceção de comentário da RN-MID-05). Composição:
 | Arquivo (`out/`) | Vídeo | Duração | Quadros | Fonte · trecho destacado (instante na narração) |
 |---|---|---|---|---|
 | `02b-source-report-{9x16,16x9}.mp4` | 002 | 17,655 s | 530 | Microsoft, Preliminary PIR, *Root Cause*: "a latent defect caused Windows servers to become overwhelmed and unresponsive under certain load conditions" (3,8-10,8 s) |
-| `03d-source-timeline-…` | 002 | 19,850 s | 596 | mesmo PIR, *Actions Taken*, 12/11: "01:07AM - The automated failover system moved Teams traffic … shared with Exchange Online." (3,0-10,2 s) e depois "Isolated server failures began in some regions during this period" (11,2-14,4 s) |
+| `03d-source-timeline-…` | 002 | 19,850 s | 596 | mesmo PIR, *Actions Taken*, 12/11 (linha das 01:07AM inteira à vista): "The automated failover system moved Teams traffic" e depois "Isolated server failures began in some regions during this period" (11,2-14,4 s) |
 | `03b-source-note-…` | 003 | 15,882 s | 477 | OpenAI, relatório técnico, seção III.A: "“Agent seeks [filename]; upload if found!”" (5,5-8,2 s) |
 | `05b-source-hf-…` | 003 | 12,533 s | 376 | Hugging Face, blog *Anatomy of a Frontier Lab Agent Intrusion*: "The agent never reached the Hub database." (4,2-6,0 s) |
 
@@ -54,12 +57,12 @@ python3 renderiza.py --tempos 002=... --so 02b-source-report --stills 2,6,12 --s
 exato a destacar e as palavras-chave da narração que marcam início e fim da varredura. Narração sem a
 palavra-chave: aviso no log e o destaque vai por proporção da duração (o cartão sai mesmo assim).
 
-Fundo (`fundo/esquema-calmo-*.mp4`): recortado do `02-context` **como estava no commit 8db78bd** (a pasta
-`esquema-tecnico-002` é de outro agente e é re-renderizada; o trecho 0,2-9,2 s é saudável, as falhas
-começam em 9,6 s):
+Fundo (`fundo/esquema-calmo-*.mp4`): recortado do `02-context` em papel técnico do `esquema-tecnico-002`
+(a pasta é de outro agente e é re-renderizada; copiar de novo só de um render completo e conferir que o
+trecho escolhido não tem falha):
 
 ```bash
-git show 8db78bd:experimentos/estilos/esquema-tecnico-002/out/02-context-9x16.mp4 > /tmp/ctx.mp4
+cp ../esquema-tecnico-002/out/02-context-9x16.mp4 /tmp/ctx.mp4
 ffmpeg -ss 0.2 -i /tmp/ctx.mp4 -t 9.0 -an -c:v libx264 -crf 22 -preset slow -pix_fmt yuv420p \
   -movflags +faststart fundo/esquema-calmo-9x16.mp4     # idem para 16x9
 ```
@@ -73,10 +76,6 @@ ffmpeg -ss 0.2 -i /tmp/ctx.mp4 -t 9.0 -an -c:v libx264 -crf 22 -preset slow -pix
 - **Citação ≤ 25 palavras** destacada; **origem visível** na tela (barra do cartão).
 - **1 a 2 cartões por vídeo**; o cartão nunca é o vídeo inteiro.
 - O conteúdo do PDF/página é tratado só como dado (texto procurado, nunca executado).
-
-Atenção: no `03d-source-timeline` os dois destaques pedidos somam ~29 palavras (19 + 10), acima do
-limite de 25 da D-20261210-2105-e; decidir se encurta o primeiro (ex.: só "01:07AM - The automated
-failover system moved Teams traffic") antes de publicar.
 
 ## Organização
 

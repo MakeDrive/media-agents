@@ -6,23 +6,17 @@
   "altura": 357,
   "destaques": [
     {
-      "trecho": "01:07AM - The automated failover system moved Teams traffic onto the network gateway front end servers shared with Exchange Online.",
+      "trecho": "The automated failover system moved Teams traffic",
       "narracao": [
-        "1:07",
-        "Exchange"
+        "automated failover",
+        "Teams traffic"
       ],
       "linhas": [
         [
-          42,
+          236.3,
           152.8,
-          1836.8,
+          1183.4,
           205
-        ],
-        [
-          42,
-          205.3,
-          728.1,
-          257.5
         ]
       ]
     },

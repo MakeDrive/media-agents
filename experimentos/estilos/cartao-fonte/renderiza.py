@@ -1,9 +1,9 @@
 """Renderiza os "cartões de fonte" do S1 (D-20261210-2105-e; exceção de comentário da RN-MID-05).
 
 O que faz: para cada cartão, compõe quadro a quadro (30 fps) um fundo calmo do esquema técnico
-(escurecido e desfocado) com, por cima, o recorte da fonte primária numa moldura de documento
+(papel técnico, levemente desfocado) com, por cima, o recorte da fonte primária numa moldura de documento
 (cantos arredondados, sombra suave, barra de cima com a origem), que entra deslizando, se
-aproxima devagar (Ken Burns) e recebe um marca-texto âmbar varrendo o trecho citado no momento
+aproxima devagar (Ken Burns) e recebe um marca-texto amarelo varrendo o trecho citado no momento
 em que a narração o lê.
 
 Fluxo de dados:
@@ -13,7 +13,8 @@ Fluxo de dados:
          palavras-chave (cartoes.json: destaques[].narracao) dentro das frases, por proporção de
          caracteres
   + fundo/esquema-calmo-<aspecto>.mp4 (9 s saudáveis do 02-context do esquema-tecnico-002)
-      -> ffmpeg: câmera lenta com mistura de quadros, desfoque, escurecimento -> rgb24
+      -> ffmpeg: câmera lenta com mistura de quadros, desfoque leve -> rgb24
+  + ../s1-paleta/paleta.js (cores do S1: papel, sombra, barra, texto da barra, marca-texto)
   -> composição em numpy/Pillow (moldura + marca-texto + transformação afim por quadro)
   -> ffmpeg H.264 yuv420p +faststart sem áudio -> out/<id>-<9x16|16x9>.mp4
 
@@ -28,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -37,12 +39,39 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAIZ = Path(__file__).resolve().parent
-# Fundo: trecho saudável (0,2-9,2 s) do 02-context do esquema-tecnico-002, como estava no commit
-# 8db78bd, copiado para fundo/ (aquela pasta é de outro agente e é re-renderizada; ver README).
+PALETA_JS = RAIZ.parent / "s1-paleta" / "paleta.js"  # fonte única das cores do S1 (D-20261210-2122-f)
+
+
+def le_paleta(caminho: Path) -> dict[str, tuple[int, int, int, float]]:
+    """Lê o objeto `S1` de paleta.js (chave: '#RRGGBB' ou 'rgba(r,g,b,a)') como (r, g, b, alfa).
+
+    Python não importa módulo JS: lê só os literais de cor do bloco `export const S1 = {...}`.
+    Cor ausente ou formato desconhecido falha explícito (sem cor reserva escondida).
+    """
+    texto = caminho.read_text(encoding="utf-8")
+    bloco = re.search(r"export const S1 = \{(.*?)\};", texto, re.S)
+    if not bloco:
+        raise ValueError(f"objeto S1 não achado em {caminho}")
+    cores: dict[str, tuple[int, int, int, float]] = {}
+    for chave, valor in re.findall(r"(\w+):\s*'([^']+)'", bloco.group(1)):
+        if m := re.fullmatch(r"#([0-9A-Fa-f]{6})", valor):
+            h = m.group(1)
+            cores[chave] = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 1.0)
+        elif m := re.fullmatch(r"rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)", valor):
+            cores[chave] = (int(m.group(1)), int(m.group(2)), int(m.group(3)), float(m.group(4)))
+    faltam = {"paper", "paperShadow", "highlight", "frameBar", "frameText", "off", "hatch"} - cores.keys()
+    if faltam:
+        raise ValueError(f"cores ausentes em {caminho}: {sorted(faltam)}")
+    return cores
+
+
+PALETA_S1 = le_paleta(PALETA_JS)
+# Fundo: trecho saudável (0,2-9,2 s) do 02-context em papel técnico do esquema-tecnico-002 (render de
+# 2026-12-10 21:46 UTC), copiado para fundo/ (aquela pasta é de outro agente e é re-renderizada; ver README).
 FUNDO_DIR = RAIZ / "fundo"
 FUNDO_DURACAO = 9.0
-FUNDO_BRILHO = 0.42  # fundo a ~40% do brilho original
-FUNDO_DESFOQUE = 6  # sigma do gblur (px)
+FUNDO_BRILHO = 0.94  # papel quase sem escurecer: o "papel técnico" continua claro (D-20261210-2122-f)
+FUNDO_DESFOQUE = 4  # sigma do gblur (px): recua o diagrama sem virar borrão
 FPS = 30
 FRACAO_LEGENDA = 0.18  # faixa de baixo reservada à legenda queimada
 ASPECTOS = {"9x16": (1080, 1920), "16x9": (1920, 1080)}
@@ -54,16 +83,18 @@ RAIO = 22
 MARGEM_INTERNA = 26
 SOMBRA_DESFOQUE = 28
 SOMBRA_DESLOC = 18
-SOMBRA_OPACIDADE = 0.6
-COR_BARRA = (236, 239, 244)
-COR_TEXTO_BARRA = (60, 68, 82)
-COR_PONTOS = [(237, 106, 94), (245, 191, 79), (98, 197, 84)]
+SOMBRA_OPACIDADE = PALETA_S1["paperShadow"][3]
+COR_PAPEL = PALETA_S1["paper"][:3]
+COR_SOMBRA = PALETA_S1["paperShadow"][:3]
+COR_BARRA = PALETA_S1["frameBar"][:3]
+COR_TEXTO_BARRA = PALETA_S1["frameText"][:3]
+COR_PONTOS = [PALETA_S1["off"][:3]] * 3  # três pontos neutros (sem semáforo colorido)
 FONTE_BARRA = 25
 FONTES = ["/usr/share/fonts/opentype/inter/Inter-Medium.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
 
-# Marca-texto: âmbar translúcido aplicado por multiplicação (o texto preto continua preto).
-COR_MARCA = np.array([255, 196, 36], dtype=np.float32) / 255.0
-FORCA_MARCA = 0.62
+# Marca-texto: amarelo translúcido da paleta S1 aplicado por multiplicação (o texto preto continua preto).
+COR_MARCA = np.array(PALETA_S1["highlight"][:3], dtype=np.float32) / 255.0
+FORCA_MARCA = PALETA_S1["highlight"][3]
 BORDA_MARCA = 14  # px de suavização da ponta que avança
 DURACAO_MIN_VARREDURA = 0.9
 
@@ -156,17 +187,17 @@ class Cartao:
         dy = SOMBRA_DESLOC * u * f
         ds.rounded_rectangle((x0, y0 + dy, x1, y1 + dy), RAIO * u * f, fill=int(255 * SOMBRA_OPACIDADE))
         sombra = sombra.filter(ImageFilter.GaussianBlur(SOMBRA_DESFOQUE * u * f))
-        img = Image.new("RGBA", total, (0, 0, 0, 0))
+        img = Image.new("RGBA", total, COR_SOMBRA + (0,))
         img.putalpha(sombra)
 
         # Corpo branco com cantos arredondados, barra de cima e o recorte
         corpo = Image.new("RGBA", total, (0, 0, 0, 0))
         dc = ImageDraw.Draw(corpo)
-        dc.rounded_rectangle((x0, y0, x1, y1), RAIO * u * f, fill=(255, 255, 255, 255))
+        dc.rounded_rectangle((x0, y0, x1, y1), RAIO * u * f, fill=COR_PAPEL + (255,))
         yb = y0 + barra * f
         dc.rounded_rectangle((x0, y0, x1, yb + RAIO * u * f), RAIO * u * f, fill=COR_BARRA + (255,))
-        dc.rectangle((x0, yb, x1, yb + RAIO * u * f), fill=(255, 255, 255, 255))
-        dc.line((x0, yb, x1, yb), fill=(214, 219, 227, 255), width=max(1, round(1.5 * u * f)))
+        dc.rectangle((x0, yb, x1, yb + RAIO * u * f), fill=COR_PAPEL + (255,))
+        dc.line((x0, yb, x1, yb), fill=PALETA_S1["hatch"][:3] + (255,), width=max(1, round(1.5 * u * f)))
         r = 7 * u * f
         for i, c in enumerate(COR_PONTOS):
             cx = x0 + (24 + i * 24) * u * f
