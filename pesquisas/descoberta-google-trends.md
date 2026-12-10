@@ -30,7 +30,7 @@ Ação: abrir trends.google.com/explore, escolher "Todo o mundo", "12 meses", pr
 - O feed "Trending now" é dominado por esporte e entretenimento; tecnologia é minoria. A cobertura diária de tecnologia precisa de outras fontes além do Trends.
 
 ## Explore do usuário — "data breach" × "postmortem" × "outage" (Mundo, 10/12/2025–10/12/2026)
-Dados brutos em `pesquisas/trends/explore-2026-12-10/` (série semanal, por região, consultas e assuntos principais e em alta). Índice relativo 0–100 entre os três termos, não volume. **A propriedade (Pesquisa na Web ou do YouTube) não veio no arquivo: confirmar com o usuário.**
+Dados brutos em `pesquisas/trends/explore-2026-12-10/` (série semanal, por região, consultas e assuntos principais e em alta). Índice relativo 0–100 entre os três termos, não volume. **Propriedade: Pesquisa do YouTube** (confirmado pelo usuário em 10/12/2026), então o índice mede busca dentro do YouTube.
 
 | Termo | Média semanal | Pico | Leitura |
 |---|---|---|---|
@@ -47,4 +47,4 @@ Dados brutos em `pesquisas/trends/explore-2026-12-10/` (série semanal, por regi
 1. **P2 tem demanda de busca real, mas puxada por evento:** o formato certo é reação rápida (24–72 h após uma queda ou vazamento grande), não calendário fixo. Isso casa com a coleta diária do "Trending now".
 2. **Dois formatos com sinal:** (a) "o que aconteceu com X" a cada vazamento ou queda grande (nome da empresa no título); (b) explicador perene "what to do after a data breach".
 3. **Usar "outage" e "data breach" (com nome de empresa) como termos de monitoramento; descartar "postmortem".**
-4. **Ainda não prova demanda de vídeo:** falta confirmar se a série é do YouTube e ver canais que já fazem isso (1of10/TubeLab).
+4. **É demanda de busca no YouTube** (propriedade confirmada). Falta ver canais que já atendem essa busca (1of10/TubeLab) para medir concorrência.

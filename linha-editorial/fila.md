@@ -5,3 +5,4 @@
 | 2026-12-04 | 2 | episódio | Incident Island 1/3 | P2 | All Green | iso-ilha-flutuante | narração opcional em `series/incident-island.md` | produzido | `experimentos/estilos/iso-ilha-flutuante/out/incident-island-1.mp4` |
 | 2026-12-04 | 2 | episódio | Incident Island 2/3 | P2 | Outage | iso-ilha-flutuante | idem | produzido | `experimentos/estilos/iso-ilha-flutuante/out/incident-island-2.mp4` |
 | 2026-12-04 | 2 | episódio | Incident Island 3/3 | P2 | Fix and Learn | iso-ilha-flutuante | idem | produzido | `experimentos/estilos/iso-ilha-flutuante/out/incident-island-3.mp4` |
+| a definir | 2 | episódio (longo + 3 Shorts) | Outages 1 (Microsoft 365, 12–13/11/2026) | P2 | Microsoft 365 global outage explained | iso-ilha-flutuante + [CHROMA] | `roteiros/002-microsoft-365-outage-nov-2026.md` | planejado, aguardando checagem da fonte primária e gravação | — |
