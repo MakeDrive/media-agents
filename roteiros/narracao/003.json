@@ -1,6 +1,7 @@
 {
   "video": "003",
   "voz": "am_michael",
+  "paleta": "planta",
   "fonte_roteiro": "roteiros/003-openai-hugging-face-incident-jul-2026.md",
   "batidas": [
     {
