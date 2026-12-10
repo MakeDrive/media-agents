@@ -24,3 +24,8 @@ Log append-only das rodadas (método da skill `refinar-design-de-telas`, adaptad
 **Medição:** `dc/icones.png` (10 × 5 estados, grafite | planta), quadros-chave do 002, `contato-003-personagens.png`, capturas de 3 clipes por vídeo sem P0/P1.
 **Pendente (próxima rodada):** rosto apertado no rack alto do 002 16:9 (curativo encosta no olho); chave e documento pequenos no plano aberto do 05-recovery; rostos minúsculos nos 48 servidores do 003 16:9; contorno de zona cortado na borda da faixa com zoom; robô sobre banco no 01-hook do 003; notas juntas no 9:16 do 003.
 **Prova:** commits 1f60edc, 1ff4c5e, d58f0b6 (002/biblioteca), e0c39b1 (003); montagens 002 (168,7 s + 3 Shorts) e 003 (228,3 s + 3 Shorts) refeitas e enviadas.
+
+## Retorno da rodada 3 — 2026-12-10 — "Ficou bom, anota pra melhorar o processo"
+**Veredito:** 002 e 003 aprovados como estão.
+**Muda no processo (próximos vídeos):** (1) fundo neutro preto ou branco com pano de fundo leve, cor só nos sinais (D-20261210-2321-i); (2) ícones reais das coisas citadas junto com os personagens (D-20261210-2321-j), com origem anotada em `s1-icones/reais/FONTES.md`; (3) a folha de ícones de cada vídeo passa a mostrar lado a lado o ícone real e o personagem antes do render.
+**Pendentes herdados:** os da rodada 3 entram como checklist do próximo vídeo.
