@@ -1,10 +1,10 @@
 /**
  * Configuracao central do estilo "esquema-tecnico-002": diagrama de rede em 2D
- * (linguagem de planta tecnica / painel de operacoes) usado como B-roll do
- * video 002 (queda global de nov/2026). Fundo azul-marinho com grade de planta,
+ * (linguagem de planta tecnica impressa, "papel tecnico") usado como B-roll do
+ * video 002 (queda global de nov/2026). Fundo de papel quente com grade de planta,
  * tres regioes como zonas retangulares contornadas, gateways como racks simples
  * (retangulo arredondado com um LED no centro), trafego como pontos luminosos
- * com rastro curto em caminhos de cantos arredondados. Sem texto,
+ * de tinta (rastro fraco) em caminhos de cantos arredondados. Sem texto,
  * digitos, logotipo ou marca; sem audio.
  *
  * Fluxo de dados: o render.mjs passa a linha de comando pela URL
@@ -15,11 +15,13 @@
  * Nenhum valor depende de relogio real: o tempo e sempre o argumento t.
  *
  * Reuso (DRY): `numParam`/`makeRng` vem do loop.js do harness isometrico
- * (experimentos/estilos/iso-ilha-flutuante/src/loop.js), servido pelo
- * serve.mjs a partir de experimentos/estilos/.
+ * (experimentos/estilos/iso-ilha-flutuante/src/loop.js) e a paleta S1 vem de
+ * experimentos/estilos/s1-paleta/paleta.js, ambos servidos pelo serve.mjs a
+ * partir de experimentos/estilos/.
  */
 
 import { makeRng, numParam } from '../../iso-ilha-flutuante/src/loop.js';
+import { S1 } from '../../s1-paleta/paleta.js';
 
 export { makeRng };
 
@@ -75,24 +77,11 @@ export const BLOCKS_PER_ISLAND = GRID_COLS * GRID_ROWS;
 export const BLOCK_COUNT = ISLAND_COUNT * BLOCKS_PER_ISLAND;
 
 /**
- * Paleta de painel de operacoes. Cada estado tem forma propria alem da cor
- * (daltonismo): ciano = saudavel (LED cheio fixo), ambar = sobrecarga (anel
- * pulsando <= 1 Hz), vermelho = falha (X sobre o rack), cinza = desligado (LED vazado).
+ * Paleta "papel tecnico" do S1 (fonte unica: experimentos/estilos/s1-paleta/paleta.js,
+ * decisao D-20261210-2122-f): papel quente, traco de tinta, sinais dessaturados e
+ * chapados, sem brilho, gradiente nem rastro luminoso. Cada estado tem forma propria
+ * alem da cor (daltonismo): verde-petroleo = saudavel (LED cheio fixo), ocre =
+ * sobrecarga (anel pulsando <= 1 Hz), vermelhao = falha (X sobre o rack), cinza
+ * quente = desligado (LED vazado). Sem literal de cor aqui: tudo vem de S1.
  */
-export const COLORS = {
-  bg: '#0b1020',
-  bgGlow: '#121a33',
-  grid: '#3a5a9a',
-  zone: '#5b7bb8',
-  zoneFill: 'rgba(40,70,130,0.10)',
-  rack: '#141d36',
-  rackLine: '#6f86b8',
-  wire: '#38507f',
-  ok: '#33e1ff',
-  load: '#ffb23d',
-  fail: '#ff4b5c',
-  off: '#6b7385',
-  chip: '#c9d4ee',
-  guard: '#7ff0ff',
-  hatch: '#8a93a8',
-};
+export const COLORS = S1;

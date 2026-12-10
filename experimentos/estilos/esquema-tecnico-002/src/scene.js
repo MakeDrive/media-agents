@@ -9,8 +9,8 @@
  * (zoom em torno do foco, ancorado no centro da area util acima da legenda;
  * o foco NAO e travado: a grade e desenhada so na area visivel, entao a
  * camera anda com easing do comeco ao fim, sem tranco perto da borda) ->
- * fundo e grade -> fiacao e zonas -> ligacoes, vigias e barreiras -> trafego
- * (pontos com rastro nos caminhos de cantos arredondados) -> racks -> orbe,
+ * papel e grade -> fiacao e zonas -> ligacoes, vigias e barreiras -> trafego
+ * (pontos de tinta com rastro fraco nos caminhos de cantos arredondados) -> racks -> orbe,
  * bancada, chip de atualizacao, medidor (draw.js).
  * `?guides=1` pinta a faixa de legenda (18% de baixo) so para conferencia.
  */
@@ -76,7 +76,6 @@ export function createExperiment(canvas) {
   const g = canvas.getContext('2d');
   const L = buildLayout();
   const ctx = buildContext(L);
-  const backdrop = D.backdropCanvas(W, H);
   const guides = new URLSearchParams(location.search).has('guides');
   // Fiacao de cada zona = os proprios caminhos de entrada dos racks (um traco so por zona).
   const zoneWireLists = L.zones.map((z) => z.racks.map((r) => r.path.points));
@@ -88,7 +87,7 @@ export function createExperiment(canvas) {
       const s = st.blocks[i];
       const closed = clamp(Math.max(s.fail || 0, s.off || 0, s.cap || 0));
       const stop = 1 - 0.2 * closed;
-      const color = D.mix(COLORS.ok, COLORS.off, smooth(0.2, 0.8, closed));
+      const color = D.mix(COLORS.traffic, COLORS.off, smooth(0.2, 0.8, closed));
       for (let j = 0; j < INBOUND_SLOTS; j++) {
         const show = clamp((dens - j - hash01(i, 31 + j) * 0.5) * 3);
         if (show <= 0.01) continue;
@@ -114,7 +113,7 @@ export function createExperiment(canvas) {
           const u0 = (t * (1 + 0.6 * hot)) / LANE_PERIOD + k / LANE_SLOTS;
           const u = u0 - Math.floor(u0);
           const fade = smooth(0, 0.1, u) * smooth(0, 0.1, 1 - u);
-          D.packetOn(g, lane, u, 1 + 0.35 * hot, D.mix(COLORS.ok, COLORS.load, hot), show * fade, st.mail);
+          D.packetOn(g, lane, u, 1 + 0.35 * hot, D.mix(COLORS.traffic, COLORS.load, hot), show * fade, st.mail);
         }
       });
     });
@@ -162,7 +161,7 @@ export function createExperiment(canvas) {
       const u0 = (t * (1 + 0.5 * b.hot)) / 2.0 + k / BENCH_SLOTS;
       const u = u0 - Math.floor(u0);
       const fade = smooth(0, 0.1, u) * smooth(0, 0.1, 1 - u);
-      D.packetOn(g, L.bench.path, u, 1 + 0.35 * b.hot, D.mix(COLORS.ok, COLORS.load, b.hot), show * fade);
+      D.packetOn(g, L.bench.path, u, 1 + 0.35 * b.hot, D.mix(COLORS.traffic, COLORS.load, b.hot), show * fade);
     }
     D.rack(g, L.bench.rack.rect, { load: b.load, shake: b.load * (1 - b.shield), ring: b.ring }, t, 0.3, COLORS.chip, b.blockScale ?? 1);
     const s = clamp(b.shield);
@@ -193,7 +192,8 @@ export function createExperiment(canvas) {
     const cam = st.camera;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
-    g.drawImage(backdrop, 0, 0);
+    g.fillStyle = COLORS.bg; // papel chapado (S1, sem gradiente)
+    g.fillRect(0, 0, W, H);
     g.setTransform(cam.zoom, 0, 0, cam.zoom, L.anchor[0] - cam.fx * cam.zoom, L.anchor[1] - cam.fy * cam.zoom);
     // Area do mundo visivel neste quadro (para a grade cobrir tudo, com qualquer foco).
     const view = [cam.fx - L.anchor[0] / cam.zoom, cam.fy - L.anchor[1] / cam.zoom, cam.fx + (W - L.anchor[0]) / cam.zoom, cam.fy + (H - L.anchor[1]) / cam.zoom];

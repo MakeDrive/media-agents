@@ -1,23 +1,25 @@
 /**
  * Primitivas de desenho 2D (canvas) do "esquema-tecnico-002": fundo e grade de
  * planta, zona contornada com cantoneiras, rack simples (retangulo arredondado
- * com um LED no centro), ponto de trafego com brilho e rastro curto, envelope
+ * com um LED no centro), ponto de trafego de tinta com rastro fraco, envelope
  * estilizado, chip de atualizacao, barreira com trinca e cacos, orbe de falha,
  * medidor de barras e colchetes de guarda.
  *
  * Fluxo de dados: scene.js chama estas funcoes a cada quadro com o contexto 2D
  * ja transformado pela camera e com valores vindos do estado de clips.js. As
- * funcoes nao guardam estado entre quadros; o unico cache e o dos sprites de
- * brilho (um gradiente radial por cor, gerado uma vez), que troca o shadowBlur
- * por um drawImage barato e igual em todo quadro.
+ * funcoes nao guardam estado entre quadros.
+ *
+ * Acabamento "papel tecnico" (paleta S1, D-20261210-2122-f): tudo chapado. Sem
+ * brilho, halo, shadowBlur, bloom ou gradiente; cores so dos tokens de S1 (ou
+ * misturas entre eles, sem literal novo).
  *
  * Fluidez: toda troca de estado e mistura continua (cor do LED e do contorno
  * pesadas por falha/sobrecarga/desligado), o X de falha se desenha traco a
  * traco conforme a rampa de falha, e os pulsos sobem e descem por seno.
  *
  * Acessibilidade (pedido do roteiro): estado = cor + forma + ritmo.
- * Saudavel: LED cheio ciano fixo. Sobrecarga: LED ambar + anel pulsando 0,8 Hz.
- * Falha: X vermelho sobre o rack, brilho oscilando 1 Hz (cosseno, sem clarao).
+ * Saudavel: LED cheio verde-petroleo fixo. Sobrecarga: LED ocre + anel pulsando 0,8 Hz.
+ * Falha: X vermelhao sobre o rack, opacidade oscilando 1 Hz (cosseno, sem clarao).
  * Desligado: LED vazado cinza. Retirado: hachura diagonal cinza.
  */
 
@@ -27,9 +29,12 @@ import { blink, clamp, easeOut, hash01 } from './anim.js';
 const LOAD_HZ = 0.8;
 const FAIL_HZ = 1.0;
 const SHAKE_HZ = 2.0;
-const FAIL_FILL = '#3a1420';
+/** Corpo do rack em falha: papel do rack tingido pelo vermelhao (mistura de tokens, sem literal). */
+const FAIL_TINT = 0.16;
 /** Pontos do rastro atras de cada pacote (o primeiro e a cabeca). */
-const TRAIL = 5;
+const TRAIL = 4;
+/** Opacidade maxima do rastro de tinta (fraco: so indica direcao, nada luminoso). */
+const TRAIL_ALPHA = 0.22;
 /** Espaco entre pontos do rastro, em unidades de desenho. */
 const TRAIL_GAP = 7;
 
@@ -53,43 +58,9 @@ export function blend(pairs) {
   return `rgb(${Math.round(acc[0])},${Math.round(acc[1])},${Math.round(acc[2])})`;
 }
 
-const sprites = new Map();
-/** Sprite de brilho (gradiente radial da cor para transparente), gerado uma vez por cor. */
-function glowSprite(color) {
-  if (!sprites.has(color)) {
-    const c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const g = c.getContext('2d');
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, color);
-    grad.addColorStop(0.35, color.replace('rgb(', 'rgba(').replace(')', ',0.35)'));
-    grad.addColorStop(1, color.replace('rgb(', 'rgba(').replace(')', ',0)'));
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 64, 64);
-    sprites.set(color, c);
-  }
-  return sprites.get(color);
-}
-
-/** Canal quantizado (passo 16) para o cache de sprites nao crescer com cores misturadas. */
-const q16 = (v) => Math.min(255, Math.round(v / 16) * 16);
-
-/** Brilho suave de raio r (cor em '#rrggbb' ou 'rgb(r,g,b)'). */
-export function glow(g, x, y, r, color, alpha) {
-  if (alpha <= 0.005 || r <= 0) return;
-  const c = color.startsWith('#') ? rgbOf(color) : color.slice(4, -1).split(',').map(Number);
-  const key = `rgb(${q16(c[0])},${q16(c[1])},${q16(c[2])})`;
-  g.save();
-  g.globalAlpha *= clamp(alpha);
-  g.drawImage(glowSprite(key), x - r, y - r, 2 * r, 2 * r);
-  g.restore();
-}
-
-/** Disco cheio com brilho em volta. */
+/** Disco cheio chapado. */
 function dot(g, x, y, r, color, alpha) {
   if (alpha <= 0.005) return;
-  glow(g, x, y, r * 3.2, color, 0.55 * alpha);
   g.save();
   g.globalAlpha *= clamp(alpha);
   g.fillStyle = color;
@@ -99,27 +70,14 @@ function dot(g, x, y, r, color, alpha) {
   g.restore();
 }
 
-/** Fundo com brilho central, num canvas proprio desenhado uma vez (espaco de tela). */
-export function backdropCanvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(w * 0.5, h * 0.4, 0, w * 0.5, h * 0.4, Math.max(w, h) * 0.7);
-  grad.addColorStop(0, COLORS.bgGlow);
-  grad.addColorStop(1, COLORS.bg);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
-  return c;
-}
-
 /**
  * Grade de planta (fina a cada 40 u, forte a cada 200 u) desenhada so na area
  * visivel [x0, y0, x1, y1] do mundo: com zoom ou foco perto da borda, a grade
  * continua (nada de borda sem grade, e a camera nao precisa ser travada).
  */
 export function grid(g, [x0, y0, x1, y1], lineWidth, alpha) {
-  for (const [step, a] of [[40 * U, 0.07], [200 * U, 0.13]]) {
+  // No papel o token grid ja e fraco: linha fina a 60%, a forte cheia.
+  for (const [step, a] of [[40 * U, 0.6], [200 * U, 1]]) {
     g.save();
     g.strokeStyle = COLORS.grid;
     g.globalAlpha = a * alpha;
@@ -204,7 +162,6 @@ export function chipGlyph(g, x, y, size, color, alpha) {
 /** Losango (defeito latente, vigia). */
 export function diamond(g, x, y, d, color, alpha) {
   if (alpha <= 0.005) return;
-  glow(g, x, y, d * 2.6, color, 0.6 * alpha);
   g.save();
   g.globalAlpha *= clamp(alpha);
   g.fillStyle = color;
@@ -230,21 +187,19 @@ function failMark(g, x, y, w, h, fail, bright) {
   const ix = 0.17 * w;
   const iy = 0.17 * h;
   const segs = [[[x + ix, y + iy], [x + w - ix, y + h - iy], d1], [[x + w - ix, y + iy], [x + ix, y + h - iy], d2]];
-  for (const [width, a] of [[14 * U, 0.22], [6 * U, 1]]) {
-    g.save();
-    g.globalAlpha *= a * (0.7 + 0.3 * bright);
-    g.strokeStyle = COLORS.fail;
-    g.lineWidth = width;
-    g.lineCap = 'round';
-    g.beginPath();
-    for (const [p, q, k] of segs) {
-      if (k <= 0.001) continue;
-      g.moveTo(...p);
-      g.lineTo(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k);
-    }
-    g.stroke();
-    g.restore();
+  g.save();
+  g.globalAlpha *= 0.7 + 0.3 * bright;
+  g.strokeStyle = COLORS.fail;
+  g.lineWidth = 6 * U;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const [p, q, k] of segs) {
+    if (k <= 0.001) continue;
+    g.moveTo(...p);
+    g.lineTo(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k);
   }
+  g.stroke();
+  g.restore();
 }
 
 /** Hachura diagonal dentro do retangulo arredondado (rack retirado de operacao). */
@@ -253,7 +208,7 @@ function hatch(g, [x, y, w, h], radius, k) {
   g.globalAlpha = clamp(k);
   g.beginPath();
   g.roundRect(x, y, w, h, radius);
-  g.fillStyle = 'rgba(11,16,32,0.7)';
+  g.fillStyle = COLORS.rack;
   g.fill();
   g.clip();
   g.strokeStyle = COLORS.hatch;
@@ -282,7 +237,7 @@ export function rack(g, rect, s, t, phase, chipColor, scale = 1) {
   const radius = Math.min(w, h) * 0.2;
   const bright = blink(t, FAIL_HZ, 0.55, phase);
   g.save();
-  g.fillStyle = mix(COLORS.rack, FAIL_FILL, st.fail);
+  g.fillStyle = mix(COLORS.rack, COLORS.fail, FAIL_TINT * st.fail);
   g.strokeStyle = blend([[COLORS.rackLine, st.ok], [COLORS.load, st.load], [COLORS.off, st.off], [COLORS.fail, st.fail]]);
   g.lineWidth = 4 * U;
   g.beginPath();
@@ -347,7 +302,6 @@ function envelope(g, x, y, size, color, alpha) {
   if (alpha <= 0.005) return;
   const w = 20 * U * size;
   const h = 14 * U * size;
-  glow(g, x, y, w * 1.2, color, 0.4 * alpha);
   g.save();
   g.globalAlpha *= clamp(alpha);
   g.strokeStyle = color;
@@ -361,8 +315,8 @@ function envelope(g, x, y, size, color, alpha) {
 }
 
 /**
- * Pacote andando no caminho `path` (polyline) na fracao u: cabeca com brilho e
- * rastro curto que segue a curva. `mail` (0..1) troca o ponto pelo envelope em
+ * Pacote andando no caminho `path` (polyline) na fracao u: ponto de tinta e
+ * rastro curto e fraco que segue a curva (sem brilho). `mail` (0..1) troca o ponto pelo envelope em
  * fusao continua.
  */
 export function packetOn(g, path, u, size, color, alpha, mail = 0) {
@@ -377,7 +331,7 @@ export function packetOn(g, path, u, size, color, alpha, mail = 0) {
       const uu = u - k * step;
       if (uu <= 0) continue;
       const [x, y] = path.at(uu);
-      g.globalAlpha = dotAlpha * 0.5 * (1 - k / TRAIL) ** 1.5;
+      g.globalAlpha = dotAlpha * TRAIL_ALPHA * (1 - k / TRAIL);
       g.beginPath();
       g.arc(x, y, 4.5 * U * size * (1 - 0.13 * k), 0, Math.PI * 2);
       g.fill();
@@ -388,7 +342,7 @@ export function packetOn(g, path, u, size, color, alpha, mail = 0) {
   envelope(g, hx, hy, size, color, alpha * clamp(mail));
 }
 
-/** Orbe de falha: disco vermelho com X escuro e anel pulsando 0,8 Hz por seno. */
+/** Orbe de falha: disco vermelhao com X cor de papel e anel pulsando 0,8 Hz por seno. */
 export function orb(g, x, y, scale, t) {
   const r = 16 * U * scale;
   dot(g, x, y, r, COLORS.fail, 1);
@@ -427,7 +381,7 @@ function crackLines(g, mid, axis, perp, len, crack, salt) {
 }
 
 /**
- * Barreira (anteparo) atravessando a ligacao: faixa de vidro com aresta clara.
+ * Barreira (anteparo) atravessando a ligacao: faixa de vidro com aresta de tinta.
  * `axis` = direcao da ligacao (a barreira e perpendicular). Trinca: zigue-zague
  * crescendo; quebra: 6 cacos se afastam no sentido do avanco (saida suave) e somem.
  */
@@ -449,7 +403,8 @@ export function barrier(g, mid, axis, len, st, salt) {
     const oy = axis[1] * fwd + perp[1] * spread;
     const p0 = [mid[0] + perp[0] * a * len + ox, mid[1] + perp[1] * a * len + oy];
     const p1 = [mid[0] + perp[0] * b * len + ox, mid[1] + perp[1] * b * len + oy];
-    for (const [color, width, alpha] of [[COLORS.guard, 18 * U, 0.2], ['#bfefff', 5 * U, 1]]) {
+    // Faixa de vidro (token guard, translucida e chapada) + aresta de tinta.
+    for (const [color, width, alpha] of [[COLORS.guard, 18 * U, 0.2], [COLORS.zone, 5 * U, 1]]) {
       g.globalAlpha = appear * (1 - s) * alpha;
       g.strokeStyle = color;
       g.lineWidth = width;
@@ -458,7 +413,7 @@ export function barrier(g, mid, axis, len, st, salt) {
   }
   // Postes nas pontas (ficam depois da quebra).
   g.globalAlpha = appear;
-  g.fillStyle = '#9fb4e0';
+  g.fillStyle = COLORS.zone;
   for (const e of [-0.5, 0.5]) {
     g.beginPath();
     g.arc(mid[0] + perp[0] * e * len, mid[1] + perp[1] * e * len, 7 * U, 0, Math.PI * 2);
@@ -466,7 +421,7 @@ export function barrier(g, mid, axis, len, st, salt) {
   }
   if (crack > 0.01 && s < 1) {
     g.globalAlpha = crack * (1 - s);
-    g.strokeStyle = '#ffffff';
+    g.strokeStyle = COLORS.fail;
     g.lineWidth = 3 * U;
     g.lineJoin = 'round';
     crackLines(g, mid, axis, perp, len, crack, salt);
