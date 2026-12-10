@@ -1,6 +1,6 @@
 # Linha editorial — séries e avulsos, vários temas, mesmos estilos (3 vídeos por dia)
 
-Status: **proposta para decisão do usuário** (D-20261204-1135-p). Tudo marcado `[HIP]` é hipótese sem dado: só vira regra com evidência (RN-MID-17). Idioma: inglês, internacional, sem texto em tela quando possível (D-premissa internacional). Regras de base: RN-MID-04 (originalidade), RN-MID-16 (variação), RN-MID-18 (fonte para acontecimentos).
+Status: **proposta para decisão do usuário** (D-20261204-1135-p). **Revista por D-20261210-2026-b: os segmentos não se misturam (`segmentos/README.md`). Este documento vale só para o segmento S2 Mini Worlds; o mapa da seção 2, que punha pilares de tech nos universos de miniatura, está revogado.** Tudo marcado `[HIP]` é hipótese sem dado: só vira regra com evidência (RN-MID-17). Idioma: inglês, internacional, sem texto em tela quando possível (D-premissa internacional). Regras de base: RN-MID-04 (originalidade), RN-MID-16 (variação), RN-MID-18 (fonte para acontecimentos).
 
 ## 1. Ideia central
 Os **estilos visuais** (Mini Worlds 32 bits, Synthwave, Voxel City, Parallax 16-bit, Ilha Flutuante, Ponte Sakura, Bairro Ramen…) são os **"universos" do canal**: reconhecíveis, repetidos. O **tema** muda a cada vídeo (o que acontece dentro do universo). Há dois tipos de vídeo, que se alternam:

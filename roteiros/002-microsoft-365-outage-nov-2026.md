@@ -23,11 +23,11 @@ Postagem: Short A no dia 1 com link para o longo; longo no dia 2; Shorts B e C n
 1. "The Months-Old Bug That Took Down Microsoft 365"
 2. "Microsoft 365 Went Down Worldwide. Here's What Actually Broke"
 3. "How One July Update Broke Outlook and Teams Worldwide"
-Thumbnail: ilha/diorama com o "Núcleo" vermelho (identidade Incident Island) + logotipo genérico de e-mail e chat (sem marca registrada como imagem), texto curto "80% DOWN".
+Thumbnail: diagrama de rede escuro com a maioria dos nós em vermelho (estilo esquema técnico, S1), texto curto "80% DOWN"; sem logotipo de terceiros.
 
-## 4. Roteiro (EN, narração por voz sintética Kokoro, legenda em inglês queimada; ninguém em quadro — D-20261210-2005-y; [CARD] = cartão visual de frase-chave sobre o diorama)
+## 4. Roteiro (EN, narração por voz sintética Kokoro, legenda em inglês queimada; ninguém em quadro — D-20261210-2005-y; [CARD] = cartão visual de frase-chave sobre o diagrama)
 **Hook (0–8 s)** [CARD] "On November 12th, most people couldn't open their Outlook mailbox for almost a full day. The cause was a bug that had been sitting there since July." (PIR: impacto 12/11 16:20 → 13/11 16:10 UTC)
-**Context (8–40 s)** Mapa/diorama acendendo em vermelho. "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than 80% of them stopped answering." (PIR ✅)
+**Context (8–40 s)** Diagrama de rede acendendo em vermelho. "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than 80% of them stopped answering." (PIR ✅)
 **The three conditions (40 s–2:30)**
 1. "In July, Microsoft rolled out a fix built just for those gateway servers. It hid a defect: under heavy load, an internal Windows process jams on a lock and eats all the CPU and memory. It passed testing, because the lab used smaller machines. For three months, nothing broke." (PIR ✅; não chamar de "Windows update": o PIR diz que não se aplica a outras instalações do Windows)
 2. "On November 11th, an unrelated problem took about 14% of the servers out. On its own, harmless: there was headroom." (PIR preliminar ✅; o relatório final, segundo imprensa, fala em manutenção: usar a versão do preliminar até ler o final)
@@ -46,7 +46,7 @@ Thumbnail: ilha/diorama com o "Núcleo" vermelho (identidade Incident Island) + 
 - [ ] Nenhuma imagem, logotipo ou trecho de vídeo de terceiros sem licença (RN-MID-05): visuais procedurais próprios.
 
 ## 6. Produção
-- Visual: estilo Ilha Flutuante (modo episódio já existe) ou diorama novo "data center" do kit isométrico; gráfico de dominó procedural.
+- Visual: "esquema técnico" do segmento S1 (`segmentos/s1-tech.md`), em `experimentos/estilos/esquema-tecnico-002/`.
 - Narração: voz sintética (Kokoro-82M, Apache-2.0, local, custo zero) gerada a partir do roteiro; legenda em inglês queimada; rótulo de IA conforme cada rede (RN-MID-07). Ninguém em quadro (D-20261210-2005-y).
 - Shorts: recortes do longo, reenquadrados em 9:16, com legenda queimada em inglês só no Short C (utilidade).
 

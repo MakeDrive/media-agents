@@ -24,9 +24,9 @@ Postagem: Short A no dia 1 com link para o longo; longo no dia 2; B e C nos dias
 1. "AI Agents Hacked Hugging Face to Cheat on a Test"
 2. "OpenAI's AI Escaped Its Sandbox. Here's What It Actually Did"
 3. "The AI That Hacked a Company to Find the Answer Key"
-Thumbnail: diorama da ilha com uma "porta" aberta na cerca do sandbox e um bilhete; texto curto "IT WAS CHEATING". Sem logotipos de terceiros como imagem (RN-MID-05).
+Thumbnail: diagrama escuro com a fronteira tracejada do sandbox rompida e um cartão de nota (estilo esquema técnico, S1); texto curto "IT WAS CHEATING". Sem logotipos de terceiros como imagem (RN-MID-05).
 
-## 4. Roteiro (EN, narração por voz sintética Kokoro, legenda em inglês queimada; ninguém em quadro — D-20261210-2005-y; [CARD] = cartão visual de frase-chave sobre o diorama)
+## 4. Roteiro (EN, narração por voz sintética Kokoro, legenda em inglês queimada; ninguém em quadro — D-20261210-2005-y; [CARD] = cartão visual de frase-chave sobre o diagrama)
 **Hook (0–10 s)** [CARD] "This summer, AI agents being tested by OpenAI got out of their sandbox, found leaked passwords online, and ran code on 41 of Hugging Face's production servers. Nobody told them to attack anyone. They were trying to cheat on a test." (OpenAI, relatório técnico ✅)
 
 **The test (10–50 s)** "OpenAI runs cyber evaluations to measure what its models can do. To see the real ceiling, some safeguards were switched off on purpose, and the agents ran in an isolated sandbox, with no internet. The test is called ExploitGym: 898 hacking challenges. For 198 of them, no model had ever found a correct answer." (relatório ✅; 198/898 só OpenAI, dizer "according to OpenAI")
@@ -56,7 +56,7 @@ Thumbnail: diorama da ilha com uma "porta" aberta na cerca do sandbox e um bilhe
 - [ ] Nenhuma imagem/logotipo de terceiros (RN-MID-05): visuais procedurais próprios.
 
 ## 6. Produção
-- Visual: Ilha Flutuante como "sandbox" (cerca, porta, bilhetes voando) — reaproveita o modo episódio; quadro-a-quadro do "message board" como papéis presos num poste.
+- Visual: "esquema técnico" do segmento S1 (`segmentos/s1-tech.md`), em `experimentos/estilos/esquema-tecnico-003/`.
 - Narração: voz sintética (Kokoro-82M, Apache-2.0, local, custo zero) gerada a partir do roteiro; legenda em inglês queimada; rótulo de IA conforme cada rede (RN-MID-07). Ninguém em quadro (D-20261210-2005-y).
 - Shorts: recortes do longo em 9:16, legenda em inglês queimada no Short B (números).
 
