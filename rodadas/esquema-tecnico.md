@@ -18,3 +18,9 @@ Log append-only das rodadas (método da skill `refinar-design-de-telas`, adaptad
 **Medição:** folhas `dc/paletas-4x.png` e `dc/paletas-4x-estados.png` (4 paletas × quadros-chave), contato do 003 em planta; quadros das montagens finais conferidos.
 **Pendente (próxima rodada):** no 003 16:9 o ícone do servidor de pacotes encosta na faixa de legenda; o quadro de notas esmaecido vira bloco acinzentado na planta; 003 denso em 9:16; ponto sob o X do rack com falha.
 **Prova:** 002 em grafite (16 clipes) e 003 em planta (16 clipes), 8 cartões; montagens 002 (168,7 s + 3 Shorts) e 003 (228,3 s + 3 Shorts) enviadas ao usuário.
+
+## Rodada 3 — 2026-12-10 — "Os ícones tem que ser mais humanizados e lúdicos"
+**Correções:** biblioteca única de ícones-personagem `experimentos/estilos/s1-icones/` (10 personagens chapados com rosto; estado por expressão + cor: ok sorri, carga sua, falha olhos em X + curativo, desligado dorme, manutenção capacete; piscar e squash leve na troca), usada pelo 002 e pelo 003 (D-20261210-2250-h). Ponto vermelho sob o X do rack eliminado (virou rosto). 003: diagrama recortado nos 82% de cima (faixa de legenda livre), quadro de notas esmaecido mistura no tom da zona, contagens por proporção no 9:16 (mesmas razões do roteiro).
+**Medição:** `dc/icones.png` (10 × 5 estados, grafite | planta), quadros-chave do 002, `contato-003-personagens.png`, capturas de 3 clipes por vídeo sem P0/P1.
+**Pendente (próxima rodada):** rosto apertado no rack alto do 002 16:9 (curativo encosta no olho); chave e documento pequenos no plano aberto do 05-recovery; rostos minúsculos nos 48 servidores do 003 16:9; contorno de zona cortado na borda da faixa com zoom; robô sobre banco no 01-hook do 003; notas juntas no 9:16 do 003.
+**Prova:** commits 1f60edc, 1ff4c5e, d58f0b6 (002/biblioteca), e0c39b1 (003); montagens 002 (168,7 s + 3 Shorts) e 003 (228,3 s + 3 Shorts) refeitas e enviadas.
