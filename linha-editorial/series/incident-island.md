@@ -20,7 +20,7 @@ Uma ilha flutuante vive de um **Núcleo** (cristal azul em uma torre no moinho/c
 | 2 | "Outage" | piscando vermelho, depois apagado | A nuvem chega, o céu fecha, chuva e raios. O moinho trava, a cachoeira falha em soluços, as janelas apagam, o Núcleo apaga. O cuidador corre até o moinho e sobe a torre. |
 | 3 | "Fix and Learn" | volta azul, mais forte | O cuidador troca/limpa uma peça do Núcleo, que reacende; a nuvem se desfaz, o céu abre, arco-íris; moinho e cachoeira voltam. O cuidador coloca uma pequena placa de proteção (um escudo) ao lado do Núcleo: aprendizado. Fecha na hora dourada do ep. 1 (convite ao próximo ciclo). |
 
-## Narração opcional (inglês, voz do usuário; ~45–55 palavras cada, não gravada)
+## Narração opcional (inglês, voz sintética — D-20261210-2005-y; ~45–55 palavras cada, não gravada)
 - **Ep1:** "Everything was green. Quiet. Boring, in the best way. Then, far away, something started to flicker. Nobody noticed. Except the one who watches the core."
 - **Ep2:** "The outage hit fast. Wheels stopped, lights died. Real incidents are rarely dramatic. They are quiet, then everything stops at once. And someone has to climb the tower."
 - **Ep3:** "The fix was small: one worn part. The lesson was bigger. Add a guard, write it down, and keep the island running. Next time, it will flicker earlier."

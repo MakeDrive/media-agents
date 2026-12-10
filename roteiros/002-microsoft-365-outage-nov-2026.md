@@ -25,17 +25,17 @@ Postagem: Short A no dia 1 com link para o longo; longo no dia 2; Shorts B e C n
 3. "How One July Update Broke Outlook and Teams Worldwide"
 Thumbnail: ilha/diorama com o "Núcleo" vermelho (identidade Incident Island) + logotipo genérico de e-mail e chat (sem marca registrada como imagem), texto curto "80% DOWN".
 
-## 4. Roteiro (EN, voz do usuário; [CHROMA] = você em quadro)
-**Hook (0–8 s)** [CHROMA] "On November 12th, most people couldn't open their Outlook mailbox for almost a full day. The cause was a bug that had been sitting there since July." (PIR: impacto 12/11 16:20 → 13/11 16:10 UTC)
+## 4. Roteiro (EN, narração por voz sintética Kokoro, legenda em inglês queimada; ninguém em quadro — D-20261210-2005-y; [CARD] = cartão visual de frase-chave sobre o diorama)
+**Hook (0–8 s)** [CARD] "On November 12th, most people couldn't open their Outlook mailbox for almost a full day. The cause was a bug that had been sitting there since July." (PIR: impacto 12/11 16:20 → 13/11 16:10 UTC)
 **Context (8–40 s)** Mapa/diorama acendendo em vermelho. "Microsoft 365 runs through a networking gateway: thousands of servers that every mailbox connection passes through. In less than two hours, more than 80% of them stopped answering." (PIR ✅)
 **The three conditions (40 s–2:30)**
 1. "In July, Microsoft rolled out a fix built just for those gateway servers. It hid a defect: under heavy load, an internal Windows process jams on a lock and eats all the CPU and memory. It passed testing, because the lab used smaller machines. For three months, nothing broke." (PIR ✅; não chamar de "Windows update": o PIR diz que não se aplica a outras instalações do Windows)
 2. "On November 11th, an unrelated problem took about 14% of the servers out. On its own, harmless: there was headroom." (PIR preliminar ✅; o relatório final, segundo imprensa, fala em manutenção: usar a versão do preliminar até ler o final)
 3. "And at 1 a.m., Teams did a routine failover onto the same gateway Outlook uses. Normal operations. Fifteen hours later, US traffic peaked." (PIR ✅)
-[CHROMA] "Any one of these is survivable. All three at once is an outage."
+[CARD] "Any one of these is survivable. All three at once is an outage."
 **Why it spread (2:30–3:30)** Animação do efeito dominó entre regiões. "When a server dies, traffic moves to healthy ones. Normally that saves you. Here it pushed the same load onto fewer servers, and they fell one by one. The walls between regions should have stopped it; because of a separate issue, they didn't." (PIR ✅)
 **Why the fix took a day (3:30–4:10)** "Servers that came back were flattened by the waiting traffic. And rollback didn't help: the bug was three months old. At 7:20 a.m. UTC they shipped an update returning the code to the old path, and brought servers back in batches." (PIR ✅) Teams e OneDrive conseguiram sair do gateway; o Exchange Online não, por escala.
-**The lesson (4:10–4:50)** [CHROMA] "Latent bugs are the scariest kind: they pass every test, then wait for the right traffic. Microsoft says it added capacity, monitoring for traffic-redirection patterns, and guardrails so redirected traffic can't cascade." (PIR preliminar ✅; lista completa no final de 20/11) "If you run anything in production: test your failover under peak load, not on a quiet Sunday."
+**The lesson (4:10–4:50)** [CARD] "Latent bugs are the scariest kind: they pass every test, then wait for the right traffic. Microsoft says it added capacity, monitoring for traffic-redirection patterns, and guardrails so redirected traffic can't cascade." (PIR preliminar ✅; lista completa no final de 20/11) "If you run anything in production: test your failover under peak load, not on a quiet Sunday."
 **Close (4:50–5:00)** "This was one of six outages in six days. Next: the one that grounded every flight in the US." (gancho para o episódio sobre a FAA) `[VERIFY: contagem "six in six days" e caso FAA, só imprensa]`
 
 ## 5. Checagem obrigatória antes de gravar (fact_checked)
@@ -47,7 +47,7 @@ Thumbnail: ilha/diorama com o "Núcleo" vermelho (identidade Incident Island) + 
 
 ## 6. Produção
 - Visual: estilo Ilha Flutuante (modo episódio já existe) ou diorama novo "data center" do kit isométrico; gráfico de dominó procedural.
-- Voz e [CHROMA]: você grava; o teste de 1 min de chroma/voz ainda está pendente.
+- Narração: voz sintética (Kokoro-82M, Apache-2.0, local, custo zero) gerada a partir do roteiro; legenda em inglês queimada; rótulo de IA conforme cada rede (RN-MID-07). Ninguém em quadro (D-20261210-2005-y).
 - Shorts: recortes do longo, reenquadrados em 9:16, com legenda queimada em inglês só no Short C (utilidade).
 
 ## 7. Como saberemos se deu resultado (decisão em 14 dias)

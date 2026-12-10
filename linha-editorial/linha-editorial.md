@@ -10,7 +10,7 @@ Os **estilos visuais** (Mini Worlds 32 bits, Synthwave, Voxel City, Parallax 16-
 ## 2. Mapa: pilar × formato × estilo [HIP]
 | Pilar (Discovery) | Série (sequência) | Avulso |
 |---|---|---|
-| P1 Acontecimentos diários (tech, IA, internet) | "Today in Tech": cena fixa por dia, um objeto/diorama novo por notícia (ex.: data center na ilha), voz do usuário | Explicação curta de uma notícia em um universo visual |
+| P1 Acontecimentos diários (tech, IA, internet) | "Today in Tech": cena fixa por dia, um objeto/diorama novo por notícia (ex.: data center na ilha), narração por voz sintética | Explicação curta de uma notícia em um universo visual |
 | P2 Deu problema. E agora? (incidentes reais) | "Incident Island": cada episódio é uma ilha/cidade que "quebra" (a falha) e é consertada (a solução); roteiros da biblioteca de casos | Um caso isolado (ex.: o incidente do roteiro 001) |
 | P3 Histórias e experiências (reais do usuário) | "Build Log": diário de um projeto real do usuário, em ordem cronológica | Uma decisão errada/lição isolada |
 | Loops de ambiente (sem voz) | — | Mini mundo em laço de 24–30 s por tema (estação, bioma, hora do dia), reaproveitável como fundo |
@@ -41,7 +41,7 @@ Cada tema registra: pilar, formato, estilo, fonte/evidência (quando factual), d
 
 ## 6. Anti-risco de "conteúdo inautêntico" (RN-MID-16)
 3 vídeos/dia procedurais com o mesmo template são o maior risco à monetização [HIP, com base na política de conteúdo reutilizado/produzido em massa do YouTube; VERIFY texto vigente]. Mitigações obrigatórias:
-1. **Voz e opinião humanas** (o usuário) em vídeos de P1–P3; avulsos sem voz só como minoria (≤ 1/3).
+1. **Análise e opinião próprias no roteiro** (não leitura de notícia) em vídeos de P1–P3, narradas por voz sintética licenciada e com rótulo de IA; ninguém aparece nem fala (D-20261210-2005-y). Avulsos sem narração só como minoria (≤ 1/3).
 2. **Estrutura e ângulo próprios por episódio**; nada de mesmo roteiro com nome trocado.
 3. **Variação real de cena** entre temas (props, câmera, ritmo), não só paleta.
 4. **Fonte citada** para qualquer fato; sem rumor como fato.

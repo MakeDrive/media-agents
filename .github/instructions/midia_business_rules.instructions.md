@@ -16,8 +16,8 @@
 
 - **RN-MID-13 Idioma:** todo texto e áudio publicado é em inglês, para consumo internacional (D-20261202-1635-i). Nenhum asset em português vai para publicação.
 - **RN-MID-14 Visual-first:** preferir formato que dispensa texto; texto em tela e legenda só quando necessário e sempre em inglês (D-20261202-1635-j).
-- **RN-MID-15 Experiência real:** o Pilar 3 usa só experiência real do usuário, fornecida por ele; é proibido inventar experiência pessoal ou usar persona de IA como pessoa real (D-20261202-1635-l).
-- **RN-MID-16 Variação:** cada vídeo tem entrada humana e estrutura/ângulo próprios; template idêntico repetido em escala é risco de "conteúdo inautêntico" no YouTube e bloqueia a monetização.
+- **RN-MID-15 Experiência real:** o Pilar 3 usa só experiência real do usuário, fornecida por ele; é proibido inventar experiência pessoal ou usar persona de IA como pessoa real (D-20261202-1635-l). Narrada por voz sintética, a história diz no vídeo e na descrição que é relato real do criador do canal com voz sintética (D-20261210-2005-z).
+- **RN-MID-16 Variação:** cada vídeo tem roteiro, análise e estrutura/ângulo próprios (a entrada humana é a aprovação do usuário, RN-MID-03; ninguém aparece nem fala, a narração é voz sintética licenciada — D-20261210-2005-y); template idêntico repetido em escala é risco de "conteúdo inautêntico" no YouTube e bloqueia a monetização.
 - **RN-MID-17 Dados:** escolha de nicho, formato ou pauta só avança com evidência registrada (fonte, data, confiança); hipótese sem dado fica marcada como hipótese.
 - **RN-MID-18 Acontecimentos:** conteúdo de acontecimento só afirma o que tem fonte primária ou veículo confiável citado com data; sem rumor como fato; sem reaproveitar vídeo, foto ou texto de terceiros sem licença; cada vídeo traz análise ou contexto próprio (valor agregado), nunca só repetição da notícia (D-20261202-1638-m).
 
