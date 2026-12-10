@@ -8,7 +8,7 @@ Fluxo de dados:
 - Cada clipe é ajustado à duração exata da narração da sua batida: se for mais curto, o vídeo desacelera
   até `DESACELERACAO_MAXIMA` e o resto é preenchido congelando o último quadro; se for mais longo, é cortado.
   O ideal é o estilo renderizar cada clipe já na duração da narração (`--duration` do render do estilo).
-- A legenda vem dos tempos EXATOS de cada frase (`tempos.json`), quebrada em pedaços curtos com tempo
+- A legenda (tinta, sem contorno, D-20261210-2122-f) vem dos tempos EXATOS de cada frase (`tempos.json`), quebrada em pedaços curtos com tempo
   proporcional ao número de caracteres, e fica na faixa de baixo reservada pelo estilo (18% do quadro).
 - `--batidas` escolhe um subconjunto (ex.: Shorts recortados do mesmo roteiro); a ordem é a da lista.
 
@@ -37,6 +37,10 @@ RESOLUCAO = {"16x9": (1920, 1080), "9x16": (1080, 1920)}
 # Pedaço de legenda: poucas palavras por vez para leitura no celular.
 PALAVRAS_POR_PEDACO = {"16x9": 7, "9x16": 4}
 FAIXA_DE_LEGENDA = 0.18  # fração de baixo do quadro reservada pelo estilo (CAPTION_SAFE_FRACTION)
+# D-20261210-2122-f / rodada 1 de rodadas/esquema-tecnico.md: no papel técnico, legenda branca só lia com
+# contorno grosso (cara de adesivo); a legenda é tinta (S1.rackLine #2B2B29) sem contorno nem sombra.
+COR_LEGENDA_ASS = "&H00292B2B"  # ASS é &HAABBGGRR
+FONTE_LEGENDA = "Inter"
 
 
 def _rodar(cmd: list[str]) -> None:
@@ -82,7 +86,7 @@ def gerar_ass(batidas: list[dict], proporcao: str) -> str:
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, "
         "Outline, Shadow, Alignment, MarginL, MarginR, MarginV",
-        f"Style: L,DejaVu Sans,{fonte},&H00FFFFFF,&H00202020,&H80000000,1,1,5,1,2,80,80,{margem_v}",
+        f"Style: L,{FONTE_LEGENDA},{fonte},{COR_LEGENDA_ASS},&H00000000,&H00000000,1,1,0,0,2,80,80,{margem_v}",
         "", "[Events]", "Format: Layer, Start, End, Style, Text",
     ]
     deslocamento = 0.0
