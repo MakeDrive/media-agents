@@ -1,0 +1,45 @@
+{
+  "id": "03d-source-timeline",
+  "origem": "Microsoft · Preliminary Post Incident Report",
+  "pagina": 4,
+  "largura": 1962,
+  "altura": 357,
+  "destaques": [
+    {
+      "trecho": "The automated failover system moved Teams traffic",
+      "narracao": [
+        "automated failover",
+        "Teams traffic"
+      ],
+      "linhas": [
+        [
+          236.3,
+          152.8,
+          1183.4,
+          205
+        ]
+      ]
+    },
+    {
+      "trecho": "Isolated server failures began in some regions during this period",
+      "narracao": [
+        "isolated",
+        "regions"
+      ],
+      "linhas": [
+        [
+          1339.6,
+          257.3,
+          1920.6,
+          309.5
+        ],
+        [
+          42,
+          309.3,
+          629.6,
+          361.5
+        ]
+      ]
+    }
+  ]
+}

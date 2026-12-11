@@ -1,0 +1,7 @@
+{
+  "name": "esquema-tecnico-003",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "render": "node render.mjs", "serve": "node serve.mjs", "tempos": "node gerar-tempos.mjs" }
+}

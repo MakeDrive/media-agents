@@ -1,0 +1,4 @@
+# Log de decisões: mesclar aceitando OS DOIS LADOS, sem conflito (ver mandatory_guidance, <decisoes_registradas>).
+# NÃO estenda a arquivo de código.
+.github/decisions.md merge=union
+.github/decisions/*.md merge=union

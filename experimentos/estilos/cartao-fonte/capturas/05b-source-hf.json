@@ -1,0 +1,24 @@
+{
+  "id": "05b-source-hf",
+  "origem": "huggingface.co/blog · Anatomy of a Frontier Lab Agent Intrusion",
+  "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline",
+  "largura": 1278,
+  "altura": 437,
+  "destaques": [
+    {
+      "trecho": "The agent never reached the Hub database.",
+      "narracao": [
+        "never reached",
+        "database"
+      ],
+      "linhas": [
+        [
+          42,
+          54,
+          980.2,
+          114
+        ]
+      ]
+    }
+  ]
+}

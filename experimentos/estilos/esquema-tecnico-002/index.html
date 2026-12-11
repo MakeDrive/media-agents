@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esquema Tecnico 002</title>
+<!--
+  Pagina do estilo "esquema-tecnico-002" (B-roll do video 002, canvas 2D).
+  Servida pelo serve.mjs a partir de experimentos/estilos/ (reusa loop.js do
+  harness iso-ilha-flutuante). Parametros:
+  ?clip=01-hook&aspect=9x16|16x9&duration=10.031&scale=1&guides=1.
+  Sem texto em tela de proposito.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  #stage { height: 100%; display: flex; align-items: center; justify-content: center; }
+  #view { max-height: 100vh; max-width: 100vw; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+<script type="module">
+  import { createExperiment } from './src/scene.js';
+  import { COLORS, DURATION } from './src/config.js';
+  document.body.style.background = COLORS.bg; // fundo da pagina = papel da paleta S1 (sem literal)
+  const canvas = document.getElementById('view');
+  const exp = createExperiment(canvas);
+  window.renderFrame = (t) => { exp.renderAt(t); return canvas.toDataURL('image/png'); };
+  window.experimentReady = true;
+  // Ao vivo: o relogio so serve para visualizar (repete o clipe); a captura usa renderFrame(t).
+  if (!new URLSearchParams(location.search).has('capture')) {
+    const tick = (ms) => { exp.renderAt((ms / 1000) % DURATION); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+</script>
+</body>
+</html>

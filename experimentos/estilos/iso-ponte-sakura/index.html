@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ponte Sakura</title>
+<!--
+  Pagina do estilo "Ponte Sakura": diorama isometrico em miniatura (camera
+  estatica) com rio, ponte, trem, chale e cerejeiras. Abra via "node serve.mjs"
+  (modulos ES nao carregam por file://). Sem texto em tela de proposito.
+  Fluxo: createExperiment(canvas) monta a cena; renderFrame(t) desenha o
+  instante t e devolve o PNG (usado pelo render.mjs); ao vivo, o relogio do
+  navegador so serve para visualizar.
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #f3dfe3; overflow: hidden; }
+  #stage { height: 100%; display: flex; align-items: center; justify-content: center; }
+  #view { height: 100vh; max-width: 100vw; aspect-ratio: 9 / 16; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+<script type="module">
+  import { createExperiment } from './src/scene.js';
+  const canvas = document.getElementById('view');
+  const exp = createExperiment(canvas);
+  window.renderFrame = (t) => { exp.renderAt(t); return canvas.toDataURL('image/png'); };
+  window.experimentReady = true;
+  // Ao vivo: o tempo vem do relogio so para visualizacao; a captura usa renderFrame(t).
+  if (!new URLSearchParams(location.search).has('capture')) {
+    const tick = (ms) => { exp.renderAt(ms / 1000); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+</script>
+</body>
+</html>

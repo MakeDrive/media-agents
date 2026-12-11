@@ -1,0 +1,14 @@
+{
+  "name": "mini-worlds",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Experimento visual 32 bits em three.js (sem texto, sem audio)",
+  "scripts": {
+    "render": "node render.mjs",
+    "serve": "node serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  }
+}

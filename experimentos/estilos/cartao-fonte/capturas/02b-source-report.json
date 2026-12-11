@@ -1,0 +1,30 @@
+{
+  "id": "02b-source-report",
+  "origem": "Microsoft · Preliminary Post Incident Report",
+  "pagina": 3,
+  "largura": 1968,
+  "altura": 589,
+  "destaques": [
+    {
+      "trecho": "a latent defect caused Windows servers to become overwhelmed and unresponsive under certain load conditions",
+      "narracao": [
+        "latent defect",
+        "load conditions"
+      ],
+      "linhas": [
+        [
+          148.8,
+          274.5,
+          1873.9,
+          329.1
+        ],
+        [
+          42,
+          329,
+          497.8,
+          383.6
+        ]
+      ]
+    }
+  ]
+}
